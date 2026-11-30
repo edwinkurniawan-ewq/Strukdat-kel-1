@@ -19,14 +19,20 @@ public:
         style.FrameBorderSize = 1.0f;
 
         ImVec4* colors = style.Colors;
-        colors[ImGuiCol_WindowBg]       = ImVec4(0.02f, 0.04f, 0.02f, 1.00f); // Hitam pekat
-        colors[ImGuiCol_Text]           = ImVec4(0.00f, 1.00f, 0.20f, 1.00f); // Hijau fosfor
+        colors[ImGuiCol_WindowBg]       = ImVec4(0.02f, 0.05f, 0.03f, 1.00f); // Hitam pekat kehijauan
+        colors[ImGuiCol_Text]           = ImVec4(0.62f, 1.00f, 0.72f, 1.00f); // Hijau fosfor, nyaman dibaca
+        colors[ImGuiCol_TextDisabled]   = ImVec4(0.28f, 0.55f, 0.36f, 1.00f);
         colors[ImGuiCol_Border]         = ImVec4(0.00f, 0.80f, 0.20f, 0.80f);
-        colors[ImGuiCol_FrameBg]        = ImVec4(0.05f, 0.10f, 0.05f, 1.00f);
+        colors[ImGuiCol_FrameBg]        = ImVec4(0.05f, 0.11f, 0.06f, 1.00f);
+        colors[ImGuiCol_FrameBgHovered] = ImVec4(0.08f, 0.18f, 0.10f, 1.00f);
         colors[ImGuiCol_Button]         = ImVec4(0.00f, 0.40f, 0.10f, 1.00f);
         colors[ImGuiCol_ButtonHovered]  = ImVec4(0.00f, 0.70f, 0.20f, 1.00f);
         colors[ImGuiCol_ButtonActive]   = ImVec4(0.00f, 1.00f, 0.30f, 1.00f);
         colors[ImGuiCol_CheckMark]      = ImVec4(0.00f, 1.00f, 0.20f, 1.00f);
+        colors[ImGuiCol_Header]         = ImVec4(0.00f, 0.35f, 0.12f, 1.00f);
+        colors[ImGuiCol_HeaderHovered]  = ImVec4(0.00f, 0.55f, 0.18f, 1.00f);
+        colors[ImGuiCol_HeaderActive]   = ImVec4(0.00f, 0.75f, 0.25f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrab]  = ImVec4(0.00f, 0.45f, 0.15f, 1.00f);
     }
 
     // Tema 2: Gamers Assemble (Cyberpunk Neon / Retro Arcade)

@@ -224,3 +224,425 @@ kamus_app.exe      # (Windows)
 
 ---
 *Selamat Berkarya dan Sukses Menjalani Tugas Besar Struktur Data!*
+
+---
+---
+
+# 🧠 IMPLEMENTASI KELOMPOK 1 — THE PROGRAMMER'S NIGHTMARE
+
+> Bagian di bawah ini adalah dokumentasi hasil implementasi. Seluruh ketentuan
+> tugas pada bagian atas README sengaja dipertahankan apa adanya.
+
+## 1. Nama Aplikasi
+
+**The Programmer's Nightmare — Kamus RBT** (`kamus_app`)
+
+## 2. Deskripsi Proyek
+
+Aplikasi desktop kamus dwibahasa **Indonesia ⇄ Inggris** untuk istilah
+pemrograman, komputer, teknologi informasi, dan kehidupan mahasiswa IT.
+Pengguna mengetik istilah, memilih arah terjemahan, lalu melihat terjemahan,
+kategori, penjelasan singkat, dan Easter Egg yang melekat pada istilah tersebut.
+Seluruh data disimpan di dalam **Red-Black Tree buatan sendiri** (bukan
+`std::map` / `std::unordered_map` / `std::set`).
+
+## 3. Tema Kelompok
+
+- **Kelompok 1 — The Programmer's Nightmare**
+- Struktur data utama: **Red-Black Tree**
+- Visual: dark mode, terminal hijau ala Matrix, nuansa IDE/hacker.
+
+## 4. Teknologi yang Digunakan
+
+| Komponen | Keterangan |
+|---|---|
+| C++17 | Bahasa implementasi, standar sesuai template |
+| Dear ImGui 1.93.2 WIP | GUI immediate-mode, sudah vendored di `libs/imgui` |
+| SDL2 | Window, renderer, event loop, backend ImGui |
+| CMake 3.16+ | Build cross-platform (target `kamus_app`, `kamus_tests`) |
+| Makefile | Build alternatif `make`, `make run`, `make test`, `make clean` |
+| Red-Black Tree | Implementasi manual dengan sentinel NIL |
+| CSV | Data kamus terpisah di `data/dictionary.csv` |
+
+Tidak ada dependency eksternal baru yang ditambahkan. `include/HashMap.hpp`
+dipertahankan dari template tetapi tidak dipakai karena grup 1 berjalur RBT.
+
+## 5. Struktur Folder
+
+```
+TUGAS-BESAR-STRUKDAT/
+├── CMakeLists.txt            # Build CMake + target test CTest
+├── Makefile                  # Build Make + target test
+├── README.md                 # Ketentuan tugas + dokumentasi implementasi
+├── assets/                   # Asset kosong dari template
+├── data/
+│   └── dictionary.csv        # 24 istilah, sumber data kamus
+├── include/
+│   ├── AppUI.hpp             # Deklarasi UI utama
+│   ├── BSODEasterEgg.hpp
+│   ├── Dictionary.hpp        # Kamus dua arah + dua RBT
+│   ├── DictionaryData.hpp    # Parser data CSV
+│   ├── EasterEgg.hpp         # Interface wajib dari template (tidak diubah)
+│   ├── EggDrawUtil.hpp       # Helper gambar panel Easter Egg
+│   ├── GlitchEasterEgg.hpp
+│   ├── HashMap.hpp           # Template, tidak dipakai grup 1
+│   ├── MatrixEasterEgg.hpp
+│   ├── MemeEasterEgg.hpp
+│   ├── RedBlackTree.hpp      # Node, rotasi, fix-up, validasi
+│   ├── TerminalEasterEgg.hpp
+│   ├── TextUtil.hpp          # Normalisasi teks
+│   └── ThemeHelper.hpp       # Tema template (theme 1 disesuaikan tipografinya)
+├── libs/
+│   ├── imgui/                # ImGui + backend SDL2 dari template
+│   └── stb_image.h
+├── src/
+│   ├── AppUI.cpp
+│   ├── BSODEasterEgg.cpp
+│   ├── Dictionary.cpp
+│   ├── DictionaryData.cpp
+│   ├── GlitchEasterEgg.cpp
+│   ├── MatrixEasterEgg.cpp
+│   ├── MemeEasterEgg.cpp
+│   ├── RedBlackTree.cpp
+│   ├── TerminalEasterEgg.cpp
+│   ├── TextUtil.cpp
+│   └── main.cpp              # Entry point SDL/ImGui dari template
+└── tests/
+    └── test_core.cpp         # Test RBT, Dictionary, polymorphism
+```
+
+## 6. Penjelasan Red-Black Tree
+
+Implementasi ada di `include/RedBlackTree.hpp` dan `src/RedBlackTree.cpp`.
+
+Setiap node memiliki:
+
+```cpp
+std::string key;          // sudah dinormalisasi (huruf kecil, trim)
+std::string translation;
+std::string description;
+std::string category;
+EasterEgg* gimmick;       // non-owning, dimiliki Dictionary
+Color color;              // RED atau BLACK (enum)
+Node* left;
+Node* right;
+Node* parent;
+```
+
+Lima properti RBT dipenuhi:
+
+1. Setiap node berwarna `RED` atau `BLACK`.
+2. Root selalu `BLACK`.
+3. Sentinel `NIL` berwarna `BLACK`; semua daun menunjuk ke satu node `nil_`.
+4. Node merah tidak memiliki anak merah.
+5. Black-height dari sebuah node ke semua descendant `NIL` identik.
+
+Fungsi `bool validate(std::string& reason) const` memeriksa:
+root hitam, tidak ada red-red violation, black-height konsisten,
+relasi BST benar (dengan batas eksklusif), dan konsistensi parent-child.
+Fungsi ini dipanggil saat inisialisasi UI dan di test suite.
+
+### Insert
+
+`insert()` melakukan:
+
+1. Normalisasi kunci (`TextUtil::normalizeKey`).
+2. Tolak kunci kosong atau duplikat.
+3. Buat node baru berwarna `RED`, anak-anaknya diarahkan ke `nil_`.
+4. Lakukan BST insert biasa sambil menyimpan `parent`.
+5. Panggil `insertFixUp()` lalu paksa root menjadi `BLACK`.
+
+Karena node baru merah, properti black-height tidak berubah; yang mungkin
+rusak hanya aturan merah-merah. Itu yang diperbaiki `insertFixUp()`.
+
+### Search
+
+`search()` menuruni tree dari root seperti BST biasa:
+jika kunci lebih kecil ke kiri, lebih besar ke kanan, sama berarti ditemukan.
+Kunci sudah dinormalisasi, sehingga pencarian **case-insensitive** dan
+spasi berlebih otomatis ditangani. Kompleksitas `O(log n)`.
+
+Template menyediakan signature lama:
+
+```cpp
+bool insert(const std::string& key, const std::string& translation,
+            EasterEgg* gimmick = nullptr);
+bool search(const std::string& key, std::string& outTranslation,
+            EasterEgg*& outGimmick) const;
+```
+
+Signature tersebut tetap dipertahankan sebagai overload kompatibel. UI memakai
+overload lengkap yang juga mengembalikan `description`, `category`, dan `gimmick`.
+
+### Rotasi dan Balancing
+
+`rotateLeft(x)` dan `rotateRight(y)` melakukan **seluruh** penyambungan ulang
+pointer:
+
+- `left`/`right` dari node terkait,
+- `parent` dari anak yang dipindah,
+- `parent` dari node yang diangkat,
+- `root_` bila rotasi terjadi di akar.
+
+`insertFixUp()` mengikuti tiga kasus CLRS:
+
+1. **Paman merah** → recolor parent + paman jadi hitam, kakek merah, lanjut naik.
+2. **Paman hitam, zig-zag** → rotasi pada parent untuk membentuk zig-zig.
+3. **Paman hitam, zig-zig** → recolor parent/kakek lalu rotasi pada kakek.
+
+Di akhir, root dipaksa hitam. Pengujian rotasi kiri/kanan dan recoloring
+ada di `testRotationsAndRecoloring()`.
+
+## 7. Sistem Kamus Dua Arah
+
+`Dictionary` memakai **dua Red-Black Tree**:
+
+- `indonesianToEnglish_`: key = bahasa Indonesia → translation = Inggris
+- `englishToIndonesian_`: key = Inggris → translation = Indonesia
+
+Kedua tree mendapat pointer `EasterEgg*` yang sama untuk satu entri.
+`Dictionary` memilikinya lewat `std::vector<EggBinding>` dan menghapusnya
+di destruktor; node di tree hanya menyimpan pointer non-owning.
+
+Penanganan input:
+
+- Huruf besar/kecil dianggap sama.
+- Spasi di awal/akhir dibuang, spasi beruntun jadi satu.
+- Input kosong/whitespace menghasilkan status `EMPTY INPUT`, bukan crash.
+- Kata tidak ada menghasilkan status `NOT FOUND`, UI tetap stabil.
+- Arah salah (misal mencari `memory leak` pada tree Indonesia) tidak ditemukan.
+
+Data dibaca dari `data/dictionary.csv` memakai `std::ifstream`. Format:
+
+```
+id|indonesia|english|kategori|deskripsi|egg
+```
+
+Parser manual memakai `find()`/`substr()` (tanpa `stringstream`).
+`main.cpp` mencari file dari folder executable, folder kerja saat ini, dan
+folder induk, sehingga aplikasi tetap menemukan data baik dijalankan dari
+`build/`, `bin/`, maupun root repository.
+
+## 8. Easter Egg dan Polymorphism
+
+Interface dari template tetap dipakai tanpa perubahan:
+
+```cpp
+class EasterEgg {
+public:
+    virtual ~EasterEgg() = default;
+    virtual void renderUI(SDL_Renderer* renderer) = 0;
+};
+```
+
+Lima turunan konkret:
+
+| Kelas | File | Efek |
+|---|---|---|
+| `BSODEasterEgg` | `include/BSODEasterEgg.hpp`, `src/BSODEasterEgg.cpp` | Fake BSOD biru + kode STOP + teks berkedip |
+| `MatrixEasterEgg` | `include/MatrixEasterEgg.hpp`, `src/MatrixEasterEgg.cpp` | Hujan karakter `0`, `1`, `X` hijau |
+| `MemeEasterEgg` | `include/MemeEasterEgg.hpp`, `src/MemeEasterEgg.cpp` | Meme "IT WORKS ON MY MACHINE" + ASCII cow |
+| `GlitchEasterEgg` | `include/GlitchEasterEgg.hpp`, `src/GlitchEasterEgg.cpp` | Baris warna acak deterministik + teks RGB terpisah |
+| `TerminalEasterEgg` | `include/TerminalEasterEgg.hpp`, `src/TerminalEasterEgg.cpp` | Terminal hacker dengan efek mengetik |
+
+Semua efek digambar memakai `ImDrawList` pada frame ImGui yang sama,
+sehingga ringan dan ikut dirender ke `SDL_Renderer` oleh backend template.
+Tidak ada `sleep`, thread, atau animasi blocking.
+
+`Dictionary::eggForKind()` membuat satu instance per jenis gimmick dan
+menaruhnya di kedua tree. Pemanggilan di UI selalu melalui `EasterEgg*`,
+jadi `renderUI()` didispatch secara virtual. Test suite membuktikan hal ini
+dengan subclass `CountingEgg` dan `dynamic_cast` pada hasil lookup.
+
+## 9. GUI dan Integrasi Backend
+
+`AppUI` menggantikan placeholder di `src/main.cpp` dengan:
+
+- **Header**: nama aplikasi, identitas grup, ukuran window.
+- **Search section**: input, tombol `SEARCH`, `CLEAR`, radio `ID -> EN` /
+  `EN -> ID`, indikator arah, autocomplete 6 saran, riwayat 8 pencarian.
+- **Result section**: query, terjemahan, kategori, deskripsi, area Easter Egg.
+- **Status section**: pesan ditemukan/tidak ditemukan/kosong + status validasi RBT.
+- **Bonus**: tombol `SHOW RED-BLACK TREE` menampilkan visualizer node merah/hitam.
+- Backdrop Matrix berupa teks redup beranimasi ringan.
+
+Setiap widget terhubung ke `Dictionary`: tidak ada tombol dekoratif.
+`ThemeHelper::applyProgrammerTheme()` dipanggil dari `main.cpp`; warna teks
+theme 1 sedikit diterangkan supaya nyaman dibaca.
+
+## 10. Cara Instalasi Dependency
+
+Ikuti prasyarat pada bagian atas README:
+
+```bash
+# Linux (Ubuntu/Debian)
+sudo apt update && sudo apt install g++ make cmake libsdl2-dev
+
+# macOS
+brew install sdl2 cmake make
+
+# Windows (MSYS2 UCRT64, disarankan)
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 \
+        mingw-w64-ucrt-x86_64-cmake make
+```
+
+ImGui sudah termasuk di repository, jadi tidak perlu diinstall terpisah.
+
+## 11. Cara Build
+
+### CMake (disarankan)
+
+```bash
+cmake -S . -B build
+cmake --build build -j4
+ctest --test-dir build --output-on-failure
+```
+
+Pada MSYS2 Windows dengan toolchain UCRT64:
+
+```bash
+cmake -S . -B build -G "MinGW Makefiles" \
+  -DCMAKE_CXX_COMPILER=/ucrt64/bin/g++.exe \
+  -DCMAKE_MAKE_PROGRAM=/mingw64/bin/mingw32-make.exe
+cmake --build build -j4
+ctest --test-dir build --output-on-failure
+```
+
+### Makefile
+
+```bash
+make            # atau mingw32-make pada MSYS2 Windows
+make test
+make clean
+```
+
+Makefile otomatis mencoba `pkg-config`, lalu `sdl2-config`, dan menyalin
+`data/` ke `bin/` setelah build. `libdl` hanya dipakai di Linux.
+
+## 12. Cara Menjalankan Aplikasi
+
+```bash
+# CMake build dir
+./build/kamus_app        # Linux/macOS
+./build/kamus_app.exe    # Windows
+
+# Makefile
+make run                 # menjalankan ./bin/kamus_app
+```
+
+Ketik istilah, pilih arah, lalu klik `SEARCH` atau tekan Enter.
+Klik saran autocomplete atau entri riwayat untuk mengulang pencarian.
+
+## 13. Daftar Istilah Kamus (24 entri)
+
+| No | Indonesia | English | Kategori |
+|---:|---|---|---|
+| 1 | kesalahan segmen | segmentation fault | Memori |
+| 2 | kebocoran memori | memory leak | Memori |
+| 3 | konflik penggabungan | merge conflict | Kontrol Versi |
+| 4 | perulangan tak hingga | infinite loop | Kontrol Alur |
+| 5 | kode spageti | spaghetti code | Kualitas Kode |
+| 6 | penelusuran bug | debugging | Kualitas Kode |
+| 7 | kompilator | compiler | Toolchain |
+| 8 | waktu jalan | runtime | Toolchain |
+| 9 | produksi | production | Deployment |
+| 10 | penerapan | deployment | Deployment |
+| 11 | basis data | database | Data |
+| 12 | rekursi | recursion | Algoritma |
+| 13 | penunjuk | pointer | Memori |
+| 14 | pengumpulan sampah | garbage collection | Memori |
+| 15 | luapan tumpukan | stack overflow | Memori |
+| 16 | kontrol versi | version control | Kontrol Versi |
+| 17 | algoritma | algorithm | Algoritma |
+| 18 | kutu perangkat lunak | software bug | Kualitas Kode |
+| 19 | komit | commit | Kontrol Versi |
+| 20 | host lokal | localhost | Jaringan |
+| 21 | kesalahan sintaks | syntax error | Toolchain |
+| 22 | kerangka kerja | framework | Arsitektur |
+| 23 | cadangan | backup | Data |
+| 24 | lebar pita | bandwidth | Jaringan |
+
+Deskripsi lengkap ada di `data/dictionary.csv`; file ini bisa ditambah
+tanpa mengubah kode C++.
+
+## 14. Daftar Easter Egg dan Pemicunya
+
+| Gimmick | Pemicu (cari salah satu kata kunci) |
+|---|---|
+| BSOD | `segmentation fault`, `production`, `stack overflow`, `syntax error` |
+| Matrix | `database`, `recursion`, `garbage collection`, `algorithm`, `framework` |
+| Meme | `merge conflict`, `spaghetti code`, `software bug` |
+| Glitch | `infinite loop`, `runtime`, `pointer`, `localhost`, `bandwidth` |
+| Terminal | `memory leak`, `debugging`, `compiler`, `deployment`, `version control`, `commit`, `backup` |
+
+Cari dalam bahasa mana pun: karena kedua tree memakai instance gimmick yang
+sama, `segmentation fault` (EN→ID) dan `kesalahan segmen` (ID→EN) memicu BSOD.
+
+## 15. Pembagian Modul Program
+
+| Modul | Tanggung jawab |
+|---|---|
+| `TextUtil.*` | Trim, lowercase ASCII, normalisasi spasi, prefix check |
+| `RedBlackTree.*` | Node, sentinel NIL, insert, search, rotasi, fix-up, validasi, traversal, snapshot |
+| `DictionaryData.*` | Parser CSV dan struktur `Term` |
+| `Dictionary.*` | Dua RBT, arah terjemahan, lookup, autocomplete, kepemilikan Easter Egg |
+| `EasterEgg.hpp` | Interface polymorphism dari template |
+| `*EasterEgg.*` | Lima implementasi efek visual |
+| `EggDrawUtil.hpp` | Helper panel dan teks ImDrawList |
+| `AppUI.*` | Layout, event UI, status, riwayat, visualizer |
+| `main.cpp` | SDL/ImGui lifecycle, pencarian path data, theme |
+| `tests/test_core.cpp` | Pengujian otomatis core |
+| `CMakeLists.txt` / `Makefile` | Build dan test target |
+
+## 16. Pengujian yang Sudah Dijalankan
+
+- `ctest --test-dir build --output-on-failure` → **1/1 test passed**.
+- `make test` → **ALL CORE TESTS PASSED**.
+- Build CMake dan Makefile → **berhasil tanpa error kompilasi**.
+- Smoke test GUI → window terbuka, tetap hidup sampai dihentikan, tidak ada
+  stderr error; perbandingan screenshot sebelum/sesudah menunjukkan UI benar-benar
+  dirender.
+- Test core mencakup: insert tunggal, duplikat, 160 insert berurutan,
+  160 insert terbalik, search ada/tidak ada/kapital/spasi, rotasi kiri,
+  rotasi kanan, recoloring, validasi kelima properti, dua arah kamus,
+  input kosong, kata tidak ditemukan, autocomplete, dan virtual dispatch
+  Easter Egg.
+
+Yang **belum** diotomatisasi: klik mouse/keyboard GUI melalui script.
+Interaksi UI diverifikasi lewat integrasi fungsi di `AppUI` dan smoke test,
+bukan melalui automation framework.
+
+## 17. Kepatuhan Batasan STL
+
+Struktur kamus **tidak** memakai `std::map`, `std::unordered_map`,
+`std::set`, atau `std::multimap`. STL yang dipakai hanya:
+`std::string`, `std::vector` (autocomplete, riwayat, snapshot, parser),
+`std::ifstream`, dan `std::cout`/`std::cerr`. Semua pointer node dikelola
+manual dengan destruktor post-order; Easter Egg dihapus sekali oleh `Dictionary`.
+
+## 18. Fitur Bonus
+
+- **Autocomplete**: saran key dari traversal inorder RBT, case-insensitive.
+- **Red-Black Tree Visualizer**: tombol tampil/sembunyi; node merah vs hitam,
+  garis parent-child, sumbu x = posisi inorder.
+
+Keduanya tidak mengubah struktur data utama dan bisa dimatikan/diabaikan
+tanpa mengganggu pencarian.
+
+## 19. Perintah Ringkas
+
+```bash
+# Build + test (CMake)
+cmake -S . -B build && cmake --build build -j4 && \
+  ctest --test-dir build --output-on-failure
+
+# Jalankan (CMake)
+./build/kamus_app.exe
+
+# Build + test + jalankan (Makefile / MSYS2)
+mingw32-make && mingw32-make test && mingw32-make run
+
+# Bersihkan
+mingw32-make clean
+```
+

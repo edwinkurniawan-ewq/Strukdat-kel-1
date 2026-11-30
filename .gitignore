@@ -9,3 +9,5 @@ build/
 .DS_Store
 Thumbs.db
 imgui.ini
+
+build-ucrt64/
