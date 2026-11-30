@@ -6,12 +6,12 @@
 #include <SDL.h>
 
 #include "Dictionary.hpp"
+#include "SearchGimmick.hpp"
 #include "imgui.h"
 
 /**
- * Seluruh tampilan aplikasi: search panel, hasil, gimmick, riwayat,
- * autocomplete, status, dan visualizer Red-Black Tree.
- * Semua widget terhubung ke Dictionary (tidak ada tombol dekoratif).
+ * Seluruh tampilan aplikasi: search panel, hasil, pop-up gimmick kejutan,
+ * riwayat, autocomplete, status, dan visualizer Red-Black Tree.
  */
 class AppUI {
 public:
@@ -19,6 +19,7 @@ public:
           SDL_Window* window,
           SDL_Renderer* renderer,
           const std::string& initialMessage);
+    ~AppUI();
 
     void render();
 
@@ -47,11 +48,14 @@ private:
     std::string statusMessage_;
     std::string validationMessage_;
 
+    SDL_Texture* bgTexture_;
+    SearchGimmickManager gimmickManager_;
+
+    void loadBackgroundTexture(const char* path);
     void performSearch();
     void setQuery(const std::string& value);
     void refreshSuggestions();
 
-    void drawMatrixBackdrop(const ImVec2& windowPos, const ImVec2& windowSize);
     void drawHeader();
     void drawSearchPanel();
     void drawResultPanel();

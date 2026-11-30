@@ -27,3 +27,8 @@
 22|kerangka kerja|framework|Arsitektur|Kerangka perangkat lunak yang menyediakan struktur dan fitur siap pakai.|MATRIX
 23|cadangan|backup|Data|Salinan data yang dibuat agar bisa dipulihkan saat data asli rusak.|TERMINAL
 24|lebar pita|bandwidth|Jaringan|Kapasitas maksimum data yang dapat dikirim melalui jaringan per satuan waktu.|GLITCH
+25|kutu program|bug|Kualitas Kode|Kesalahan atau cacat dalam kode program yang menyebabkan perilaku tidak terduga.|NONE
+26|kuki|cookie|Jaringan|Berkas data kecil yang disimpan oleh peramban web untuk mengingat sesi dan preferensi pengguna.|NONE
+27|pengelabuan|phishing|Keamanan|Upaya penipuan digital dengan menyamar sebagai pihak tepercaya untuk mencuri data sensitif.|NONE
+28|tembok api|firewall|Keamanan|Sistem keamanan jaringan yang memantau dan menyaring lalu lintas data berdasarkan aturan keamanan.|NONE
+29|spam|spam|Jaringan|Pesan elektronik sampah atau iklan yang dikirimkan secara massal dan bertubi-tubi tanpa diminta.|NONE

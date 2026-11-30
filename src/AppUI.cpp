@@ -7,14 +7,20 @@
 #include "EggDrawUtil.hpp"
 #include "TextUtil.hpp"
 
+#ifndef STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_IMPLEMENTATION
+#endif
+#include "../libs/stb_image.h"
+
 namespace {
 
-const ImVec4 kGreen(0.10f, 1.00f, 0.35f, 1.00f);
-const ImVec4 kDimGreen(0.35f, 0.70f, 0.45f, 1.00f);
-const ImVec4 kRed(1.00f, 0.32f, 0.35f, 1.00f);
-const ImVec4 kAmber(1.00f, 0.78f, 0.25f, 1.00f);
+// Palet Warna Red-Black Tree (Merah, Hitam, & Putih Bersih)
+const ImVec4 kCrimson(0.98f, 0.22f, 0.28f, 1.00f);     // Merah menyala utama (Red Node / Judul)
+const ImVec4 kPureWhite(0.96f, 0.95f, 0.95f, 1.00f);   // Putih bersih untuk teks utama & subjudul
+const ImVec4 kSoftWhite(0.82f, 0.80f, 0.81f, 1.00f);   // Putih lembut untuk teks sekunder
+const ImVec4 kMutedGray(0.55f, 0.52f, 0.53f, 1.00f);   // Abu-abu gelap untuk placeholder
+const ImVec4 kAmberAlert(1.00f, 0.65f, 0.20f, 1.00f);  // Aksen panah penunjuk
 
-// Sisipan manual supaya urutan inorder RBT bisa dipakai untuk layout visual.
 void insertSorted(std::vector<std::string>& values, const std::string& value) {
     std::size_t position = values.size();
     for (std::size_t i = 0; i < values.size(); ++i) {
@@ -47,7 +53,8 @@ AppUI::AppUI(Dictionary& dictionary,
       direction_(Direction::IndonesianToEnglish),
       hasSearched_(false),
       showVisualizer_(false),
-      statusMessage_(initialMessage) {
+      statusMessage_(initialMessage),
+      bgTexture_(nullptr) {
     query_[0] = '\0';
 
     std::string reason;
@@ -56,6 +63,40 @@ AppUI::AppUI(Dictionary& dictionary,
     } else {
         validationMessage_ = "RBT ERROR: " + reason;
     }
+
+    loadBackgroundTexture("assets/bg.jpg");
+}
+
+AppUI::~AppUI() {
+    if (bgTexture_ != nullptr) {
+        SDL_DestroyTexture(bgTexture_);
+        bgTexture_ = nullptr;
+    }
+}
+
+void AppUI::loadBackgroundTexture(const char* path) {
+    if (renderer_ == nullptr) {
+        return;
+    }
+
+    int w = 0;
+    int h = 0;
+    int channels = 0;
+    unsigned char* data = stbi_load(path, &w, &h, &channels, 4);
+    if (data == nullptr) {
+        data = stbi_load("../assets/bg.jpg", &w, &h, &channels, 4);
+    }
+    if (data == nullptr) {
+        return;
+    }
+
+    SDL_Surface* surf = SDL_CreateRGBSurfaceWithFormatFrom(
+        data, w, h, 32, w * 4, SDL_PIXELFORMAT_RGBA32);
+    if (surf != nullptr) {
+        bgTexture_ = SDL_CreateTextureFromSurface(renderer_, surf);
+        SDL_FreeSurface(surf);
+    }
+    stbi_image_free(data);
 }
 
 void AppUI::setQuery(const std::string& value) {
@@ -67,6 +108,8 @@ void AppUI::performSearch() {
     result_ = dictionary_.lookup(rawQuery, direction_);
     hasSearched_ = true;
     statusMessage_ = result_.message;
+
+    gimmickManager_.TriggerByKeyword(rawQuery);
 
     if (result_.found) {
         HistoryItem item;
@@ -91,6 +134,52 @@ void AppUI::refreshSuggestions() {
 void AppUI::render() {
     const ImGuiIO& io = ImGui::GetIO();
 
+    // 1. Render background hujan kode merah penuh
+    if (bgTexture_ != nullptr) {
+        ImGui::GetBackgroundDrawList()->AddImage(
+            reinterpret_cast<ImTextureID>(bgTexture_),
+            ImVec2(0.0f, 0.0f),
+            io.DisplaySize);
+    }
+
+    // 2. Terapkan Style & Color Palette Merah-Hitam + Teks Putih Bersih
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.WindowRounding = 8.0f;
+    style.ChildRounding = 6.0f;
+    style.FrameRounding = 4.0f;
+    style.PopupRounding = 8.0f;
+    style.WindowBorderSize = 1.0f;
+    style.ChildBorderSize = 1.0f;
+    style.FrameBorderSize = 1.0f;
+
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.96f, 0.95f, 0.95f, 1.00f));          // Menimpa teks hijau bawaan jadi putih bersih
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, ImVec4(0.55f, 0.52f, 0.53f, 1.00f));  // Teks non-aktif abu-abu netral
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.04f, 0.03f, 0.04f, 0.80f));      // Hitam pekat transparan
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.06f, 0.04f, 0.05f, 0.76f));       // Hitam arang (Black Node)
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, ImVec4(0.07f, 0.04f, 0.05f, 0.96f));       // Hitam pekat solid untuk popup
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.78f, 0.14f, 0.20f, 0.65f));        // Garis tepi merah menyala
+
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.11f, 0.06f, 0.07f, 0.88f));       // Kotak input hitam kemerahan
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.20f, 0.08f, 0.10f, 0.92f));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImVec4(0.28f, 0.10f, 0.13f, 0.95f));
+
+    ImGui::PushStyleColor(ImGuiCol_TitleBg, ImVec4(0.08f, 0.03f, 0.04f, 0.95f));       // Title bar popup non-aktif (Hitam-Merah)
+    ImGui::PushStyleColor(ImGuiCol_TitleBgActive, ImVec4(0.65f, 0.10f, 0.16f, 0.98f)); // Title bar popup aktif (Merah Crimson)
+
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.68f, 0.10f, 0.16f, 0.90f));        // Tombol merah tua (Red Node)
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.86f, 0.16f, 0.22f, 0.98f)); // Merah terang saat hover
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.48f, 0.07f, 0.11f, 1.00f));
+
+    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.65f, 0.12f, 0.18f, 0.70f));        // Sorotan item terpilih
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.80f, 0.16f, 0.22f, 0.85f));
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.92f, 0.20f, 0.26f, 0.95f));
+
+    ImGui::PushStyleColor(ImGuiCol_CheckMark, ImVec4(1.00f, 0.25f, 0.30f, 1.00f));     // Titik radio button merah
+    ImGui::PushStyleColor(ImGuiCol_Separator, ImVec4(0.70f, 0.14f, 0.20f, 0.55f));     // Garis pemisah merah
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.05f, 0.03f, 0.04f, 0.60f));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, ImVec4(0.65f, 0.12f, 0.18f, 0.85f));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ImVec4(0.85f, 0.18f, 0.24f, 0.95f));
+
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(io.DisplaySize, ImGuiCond_Always);
 
@@ -98,10 +187,6 @@ void AppUI::render() {
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                      ImGuiWindowFlags_NoResize |
                      ImGuiWindowFlags_NoBringToFrontOnFocus);
-
-    const ImVec2 windowPos = ImGui::GetWindowPos();
-    const ImVec2 windowSize = ImGui::GetWindowSize();
-    drawMatrixBackdrop(windowPos, windowSize);
 
     drawHeader();
 
@@ -129,53 +214,31 @@ void AppUI::render() {
 
     drawStatusPanel();
     ImGui::End();
-}
 
-void AppUI::drawMatrixBackdrop(const ImVec2& windowPos,
-                               const ImVec2& windowSize) {
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    if (drawList == nullptr) {
-        return;
-    }
+    // 3. Render modal pop-up kejutan & animasi interaktif
+    gimmickManager_.UpdateAndRender();
 
-    const int tick = static_cast<int>(ImGui::GetTime() * 24.0);
-    const int columns = static_cast<int>(windowSize.x / 26.0f) + 1;
-    const int rows = 10;
-    const int wrapHeight = static_cast<int>(windowSize.y) + 60;
-
-    for (int column = 0; column < columns; ++column) {
-        const int fall = (tick + column * 43) % wrapHeight;
-        for (int row = 0; row < rows; ++row) {
-            const char glyph = ((row + column + tick / 8) % 3 == 0) ? 'X'
-                                                                  : ((row + column) % 2 == 0 ? '0' : '1');
-            const char text[2] = {glyph, '\0'};
-            drawList->AddText(
-                ImGui::GetFont(), 10.0f,
-                ImVec2(windowPos.x + 8.0f + column * 26.0f,
-                       windowPos.y + fall - 40.0f + row * 22.0f),
-                IM_COL32(0, 170, 70, 24), text);
-        }
-    }
+    ImGui::PopStyleColor(22);
 }
 
 void AppUI::drawHeader() {
-    ImGui::TextColored(kGreen, "THE PROGRAMMER'S NIGHTMARE  //  KAMUS RBT");
-    ImGui::TextColored(kDimGreen,
+    ImGui::TextColored(kCrimson, "THE PROGRAMMER'S NIGHTMARE  //  KAMUS RED-BLACK TREE");
+    ImGui::TextColored(kSoftWhite,
                        "STRUKDAT GROUP 1 | INDONESIA <-> ENGLISH | "
-                       "RED-BLACK TREE + EASTER EGG");
+                       "RED-BLACK TREE ENGINE");
 
     int width = 0;
     int height = 0;
     if (window_ != nullptr) {
         SDL_GetWindowSize(window_, &width, &height);
         ImGui::SameLine();
-        ImGui::TextDisabled("[%d x %d]", width, height);
+        ImGui::TextColored(kMutedGray, "[%d x %d]", width, height);
     }
     ImGui::Separator();
 }
 
 void AppUI::drawSearchPanel() {
-    ImGui::TextColored(kGreen, "// SEARCH TERMINAL");
+    ImGui::TextColored(kCrimson, "// SEARCH TERMINAL");
     ImGui::Spacing();
 
     int directionValue = static_cast<int>(direction_);
@@ -187,12 +250,12 @@ void AppUI::drawSearchPanel() {
         direction_ = Direction::EnglishToIndonesian;
     }
 
-    ImGui::Text("MODE: %s", direction_ == Direction::IndonesianToEnglish
-                                ? "Indonesia -> English"
-                                : "English -> Indonesia");
+    ImGui::TextColored(kPureWhite, "MODE: %s", direction_ == Direction::IndonesianToEnglish
+                                                   ? "Indonesia -> English"
+                                                   : "English -> Indonesia");
 
     ImGui::Spacing();
-    ImGui::Text("QUERY >");
+    ImGui::TextColored(kSoftWhite, "QUERY >");
     if (ImGui::InputText("##query", query_, sizeof(query_),
                          ImGuiInputTextFlags_EnterReturnsTrue)) {
         performSearch();
@@ -211,12 +274,12 @@ void AppUI::drawSearchPanel() {
 
     ImGui::Spacing();
     refreshSuggestions();
-    ImGui::TextColored(kDimGreen, "AUTOCOMPLETE (%d)",
+    ImGui::TextColored(kSoftWhite, "AUTOCOMPLETE (%d)",
                        static_cast<int>(suggestions_.size()));
     if (ImGui::BeginChild("suggestions", ImVec2(0.0f, 108.0f),
                           ImGuiChildFlags_Borders)) {
         if (suggestions_.empty()) {
-            ImGui::TextDisabled("Type at least one character...");
+            ImGui::TextColored(kMutedGray, "Type at least one character...");
         } else {
             for (std::size_t i = 0; i < suggestions_.size(); ++i) {
                 if (ImGui::Selectable(suggestions_[i].c_str())) {
@@ -229,12 +292,12 @@ void AppUI::drawSearchPanel() {
     ImGui::EndChild();
 
     ImGui::Spacing();
-    ImGui::TextColored(kDimGreen, "HISTORY (%d)",
+    ImGui::TextColored(kSoftWhite, "HISTORY (%d)",
                        static_cast<int>(history_.size()));
     if (ImGui::BeginChild("history", ImVec2(0.0f, 96.0f),
                           ImGuiChildFlags_Borders)) {
         if (history_.empty()) {
-            ImGui::TextDisabled("No successful search yet.");
+            ImGui::TextColored(kMutedGray, "No successful search yet.");
         } else {
             for (std::size_t i = 0; i < history_.size(); ++i) {
                 const std::string label = history_[i].query +
@@ -252,49 +315,44 @@ void AppUI::drawSearchPanel() {
 
     ImGui::Spacing();
     ImGui::Separator();
-    ImGui::Text("TERMS LOADED: %d", static_cast<int>(dictionary_.size()));
-    ImGui::TextColored(kDimGreen, "%s", validationMessage_.c_str());
+    ImGui::TextColored(kPureWhite, "TERMS LOADED: %d", static_cast<int>(dictionary_.size()));
+    ImGui::TextColored(kCrimson, "%s", validationMessage_.c_str());
 }
 
 void AppUI::drawResultPanel() {
-    ImGui::TextColored(kGreen, "// TRANSLATION RESULT");
+    ImGui::TextColored(kCrimson, "// TRANSLATION RESULT");
     ImGui::Separator();
 
     if (!hasSearched_) {
-        ImGui::TextDisabled("Awaiting query. Type a term and press SEARCH.");
+        ImGui::TextColored(kMutedGray, "Awaiting query. Type a term and press SEARCH.");
         ImGui::Spacing();
-        ImGui::Text("Examples: segmentation fault | memory leak | rekursi");
+        ImGui::TextColored(kSoftWhite, "Examples: segmentation fault | memory leak | rekursi");
         return;
     }
 
     if (!result_.found) {
-        ImGui::TextColored(kRed, "[ NOT FOUND ]");
+        ImGui::TextColored(kCrimson, "[ NOT FOUND ]");
         ImGui::TextWrapped("%s", result_.message.c_str());
         ImGui::Spacing();
-        ImGui::TextDisabled("Try the other direction or check the spelling.");
+        ImGui::TextColored(kMutedGray, "Try the other direction or check the spelling.");
         return;
     }
 
-    ImGui::TextColored(kDimGreen, "QUERY");
-    ImGui::TextWrapped("%s", result_.query.c_str());
-    ImGui::TextColored(kAmber, "     |\n     v");
-    ImGui::TextColored(kDimGreen, "TRANSLATION");
-    ImGui::TextColored(kGreen, "%s", result_.translation.c_str());
+    ImGui::TextColored(kSoftWhite, "QUERY");
+    ImGui::TextColored(kPureWhite, "%s", result_.query.c_str());
+    ImGui::TextColored(kAmberAlert, "     |\n     v");
+    ImGui::TextColored(kSoftWhite, "TRANSLATION");
+    ImGui::SetWindowFontScale(1.25f);
+    ImGui::TextColored(kCrimson, "%s", result_.translation.c_str());
+    ImGui::SetWindowFontScale(1.0f);
 
     ImGui::Spacing();
-    ImGui::TextColored(kDimGreen, "CATEGORY: %s", result_.category.c_str());
-    ImGui::TextColored(kDimGreen, "DESCRIPTION");
+    ImGui::TextColored(kSoftWhite, "CATEGORY: %s", result_.category.c_str());
+    ImGui::TextColored(kSoftWhite, "DESCRIPTION");
     ImGui::TextWrapped("%s", result_.description.c_str());
 
     ImGui::Spacing();
     ImGui::Separator();
-    ImGui::TextColored(kGreen, "// EASTER EGG / GIMMICK");
-    if (result_.gimmick != nullptr) {
-        result_.gimmick->renderUI(renderer_);
-    } else {
-        ImGui::TextDisabled("No gimmick attached to this term.");
-    }
-
     ImGui::Spacing();
     if (ImGui::Button(showVisualizer_ ? "HIDE RED-BLACK TREE"
                                       : "SHOW RED-BLACK TREE")) {
@@ -307,21 +365,21 @@ void AppUI::drawResultPanel() {
 
 void AppUI::drawStatusPanel() {
     ImGui::Separator();
-    ImGui::TextColored(kGreen, "STATUS >");
+    ImGui::TextColored(kCrimson, "STATUS >");
     ImGui::SameLine();
-    ImGui::TextUnformatted(statusMessage_.c_str());
+    ImGui::TextColored(kPureWhite, "%s", statusMessage_.c_str());
     ImGui::SameLine();
-    ImGui::TextDisabled("| Arrows: RBT search O(log n) | Esc/close to exit");
+    ImGui::TextColored(kMutedGray, "| RBT search O(log n) | Esc/close to exit");
 }
 
 void AppUI::drawVisualizer() {
     ImGui::Spacing();
     ImGui::Separator();
-    ImGui::TextColored(kGreen, "// RED-BLACK TREE VISUALIZER");
+    ImGui::TextColored(kCrimson, "// RED-BLACK TREE VISUALIZER");
 
     const std::vector<NodeView> nodes = dictionary_.treeNodes(direction_);
     if (nodes.empty()) {
-        ImGui::TextDisabled("Tree is empty.");
+        ImGui::TextColored(kMutedGray, "Tree is empty.");
         return;
     }
 
@@ -353,7 +411,6 @@ void AppUI::drawVisualizer() {
     ImGui::Dummy(ImVec2(0.0f, maxY + 10.0f));
     ImDrawList* drawList = ImGui::GetWindowDrawList();
 
-    // Hubungkan parent -> child dulu agar garis tidak menutupi kotak.
     for (std::size_t i = 0; i < nodes.size(); ++i) {
         if (nodes[i].parentKey.empty()) {
             continue;
@@ -370,7 +427,7 @@ void AppUI::drawVisualizer() {
                 ImVec2(origin.x + positions[parentIndex].x,
                        origin.y + positions[parentIndex].y + 10.0f),
                 ImVec2(origin.x + positions[i].x, origin.y + positions[i].y),
-                IM_COL32(70, 170, 90, 190), 1.0f);
+                IM_COL32(210, 55, 70, 200), 1.2f);
         }
     }
 
@@ -380,10 +437,10 @@ void AppUI::drawVisualizer() {
         const float textWidth = ImGui::CalcTextSize(nodes[i].key.c_str()).x;
         const float boxHalfWidth = textWidth * 0.5f + 6.0f;
 
-        const ImU32 fill = nodes[i].red ? IM_COL32(90, 22, 34, 255)
-                                        : IM_COL32(12, 34, 20, 255);
-        const ImU32 border = nodes[i].red ? IM_COL32(255, 80, 100, 255)
-                                          : IM_COL32(80, 230, 110, 255);
+        const ImU32 fill = nodes[i].red ? IM_COL32(145, 22, 34, 255)   // RED Node
+                                        : IM_COL32(16, 14, 18, 255);   // BLACK Node
+        const ImU32 border = nodes[i].red ? IM_COL32(255, 75, 90, 255)
+                                          : IM_COL32(130, 120, 125, 255);
         drawList->AddRectFilled(
             ImVec2(center.x - boxHalfWidth, center.y - 8.0f),
             ImVec2(center.x + boxHalfWidth, center.y + 10.0f), fill);
@@ -392,10 +449,10 @@ void AppUI::drawVisualizer() {
             ImVec2(center.x + boxHalfWidth, center.y + 10.0f), border, 2.0f);
         drawEggText(drawList,
                     ImVec2(center.x - textWidth * 0.5f, center.y - 6.0f),
-                    IM_COL32(235, 245, 235, 255), nodes[i].key.c_str(), 11.0f);
+                    IM_COL32(245, 240, 240, 255), nodes[i].key.c_str(), 11.0f);
     }
 
-    ImGui::TextColored(kDimGreen,
-                       "Red box = RED node | Dark box = BLACK node | "
+    ImGui::TextColored(kSoftWhite,
+                       "Crimson box = RED node | Obsidian box = BLACK node | "
                        "x-axis = inorder position");
 }
