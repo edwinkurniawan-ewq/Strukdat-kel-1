@@ -38,6 +38,16 @@ std::string findDataPath() {
                               : candidates[0];
 }
 
+std::string findFontPath(const std::vector<const char*>& candidates) {
+    for (std::size_t i = 0; i < candidates.size(); ++i) {
+        std::ifstream probe(candidates[i]);
+        if (probe.good()) {
+            return candidates[i];
+        }
+    }
+    return "";
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -52,9 +62,9 @@ int main(int argc, char* argv[]) {
     SDL_WindowFlags windowFlags = static_cast<SDL_WindowFlags>(
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     SDL_Window* window = SDL_CreateWindow(
-        "The Programmer's Nightmare - Kamus RBT (Group 1)",
+        "The Programmer's Nightmare - Kamus RBT (Strukdat B1)",
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-        1120, 720, windowFlags);
+        1280, 800, windowFlags);
     if (!window) {
         std::cerr << "Error SDL_CreateWindow: " << SDL_GetError() << std::endl;
         SDL_Quit();
@@ -70,18 +80,53 @@ int main(int argc, char* argv[]) {
         return -1;
     }
 
-    // 2. Inisialisasi Dear ImGui dengan tema Grup 1 dari template.
+    // 2. Inisialisasi Dear ImGui dengan tema Red-Black Tree & font yang lebih besar.
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-    ThemeHelper::applyProgrammerTheme();
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowPadding = ImVec2(14.0f, 12.0f);
-    style.FramePadding = ImVec2(8.0f, 5.0f);
-    style.ItemSpacing = ImVec2(8.0f, 6.0f);
-    style.ScrollbarSize = 10.0f;
+    const std::string regularFontPath = findFontPath({
+        "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "C:/Windows/Fonts/segoeui.ttf"
+    });
+    const std::string boldFontPath = findFontPath({
+        "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "C:/Windows/Fonts/segoeuib.ttf"
+    });
+
+    ImFont* bodyFont = nullptr;
+    ImFont* titleFont = nullptr;
+    ImFont* headingFont = nullptr;
+
+    if (!regularFontPath.empty()) {
+        bodyFont = io.Fonts->AddFontFromFileTTF(regularFontPath.c_str(), 18.0f);
+    }
+    if (bodyFont == nullptr) {
+        bodyFont = io.Fonts->AddFontDefault();
+        io.FontGlobalScale = 1.35f;
+    }
+
+    const std::string& displayFontPath =
+        !boldFontPath.empty() ? boldFontPath : regularFontPath;
+    if (!displayFontPath.empty()) {
+        titleFont = io.Fonts->AddFontFromFileTTF(displayFontPath.c_str(), 26.0f);
+        headingFont = io.Fonts->AddFontFromFileTTF(displayFontPath.c_str(), 20.0f);
+    }
+    if (titleFont == nullptr) {
+        titleFont = bodyFont;
+    }
+    if (headingFont == nullptr) {
+        headingFont = bodyFont;
+    }
+
+    ThemeHelper::applyRedBlackTheme();
 
     ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer2_Init(renderer);
@@ -96,7 +141,7 @@ int main(int argc, char* argv[]) {
             loadMessage = "DATA ERROR - " + loadMessage;
         }
 
-        AppUI ui(dictionary, window, renderer, loadMessage);
+        AppUI ui(dictionary, window, renderer, loadMessage, titleFont, headingFont);
 
         // 4. Main loop (struktur dipertahankan dari template).
         bool done = false;
@@ -112,6 +157,11 @@ int main(int argc, char* argv[]) {
                     event.window.windowID == SDL_GetWindowID(window)) {
                     done = true;
                 }
+                if (event.type == SDL_KEYDOWN &&
+                    event.key.keysym.sym == SDLK_ESCAPE &&
+                    !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId)) {
+                    done = true;
+                }
             }
 
             ImGui_ImplSDLRenderer2_NewFrame();
@@ -122,7 +172,7 @@ int main(int argc, char* argv[]) {
             ui.render();
 
             ImGui::Render();
-            SDL_SetRenderDrawColor(renderer, 5, 12, 7, 255);
+            SDL_SetRenderDrawColor(renderer, 10, 5, 7, 255);
             SDL_RenderClear(renderer);
             ImGui_ImplSDLRenderer2_RenderDrawData(ImGui::GetDrawData(), renderer);
             SDL_RenderPresent(renderer);

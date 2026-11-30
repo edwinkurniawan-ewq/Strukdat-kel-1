@@ -5,6 +5,7 @@
 
 #include <SDL.h>
 
+#include "DebugInvaders.hpp"
 #include "Dictionary.hpp"
 #include "SearchGimmick.hpp"
 #include "imgui.h"
@@ -18,7 +19,9 @@ public:
     AppUI(Dictionary& dictionary,
           SDL_Window* window,
           SDL_Renderer* renderer,
-          const std::string& initialMessage);
+          const std::string& initialMessage,
+          ImFont* titleFont = nullptr,
+          ImFont* headingFont = nullptr);
     ~AppUI();
 
     void render();
@@ -32,6 +35,11 @@ private:
     struct VisualNode {
         float x = 0.0f;
         float y = 0.0f;
+    };
+
+    struct BackgroundOption {
+        std::string label;
+        std::string path;
     };
 
     Dictionary& dictionary_;
@@ -49,9 +57,22 @@ private:
     std::string validationMessage_;
 
     SDL_Texture* bgTexture_;
+    int bgWidth_;
+    int bgHeight_;
+    std::vector<BackgroundOption> bgOptions_;
+    int selectedBgIndex_;
+    float bgOverlayAlpha_;
+    bool openBgPopup_;
+    ImFont* titleFont_;
+    ImFont* headingFont_;
     SearchGimmickManager gimmickManager_;
+    DebugInvadersGame invadersGame_;
 
     void loadBackgroundTexture(const char* path);
+    void refreshBackgroundOptions();
+    void selectBackground(int index);
+    void drawBackground(const ImVec2& displaySize);
+    void drawBackgroundPopup();
     void performSearch();
     void setQuery(const std::string& value);
     void refreshSuggestions();
