@@ -101,22 +101,22 @@ public:
         while (!key.empty() && std::isspace(static_cast<unsigned char>(key.front()))) key.erase(key.begin());
         while (!key.empty() && std::isspace(static_cast<unsigned char>(key.back()))) key.pop_back();
 
-        if (key == "bug") {
+        if (key == "bug" || key == "kutu program") {
             ClearAll();
             activeType = Type::Bug;
             timer = 0.0f;
             InitBugSwarm();
-        } else if (key == "cookie") {
+        } else if (key == "cookie" || key == "kuki") {
             ClearAll();
             activeType = Type::Cookie;
             timer = 0.0f;
             InitCookieScreen();
-        } else if (key == "phishing") {
+        } else if (key == "phishing" || key == "pengelabuan") {
             ClearAll();
             activeType = Type::Phishing;
             timer = 0.0f;
             InitPhishingHooks();
-        } else if (key == "firewall") {
+        } else if (key == "firewall" || key == "tembok api") {
             ClearAll();
             activeType = Type::Firewall;
             timer = 0.0f;

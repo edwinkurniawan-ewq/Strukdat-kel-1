@@ -17,14 +17,14 @@
 
 namespace {
 
-// Palet Warna Red-Black Tree (Obsidian Black, Crimson Red & Crisp White)
-const ImVec4 kCrimson(0.96f, 0.24f, 0.30f, 1.00f);
-const ImVec4 kCrimsonBright(1.00f, 0.36f, 0.40f, 1.00f);
-const ImVec4 kPureWhite(0.97f, 0.96f, 0.96f, 1.00f);
-const ImVec4 kSoftWhite(0.84f, 0.81f, 0.82f, 1.00f);
-const ImVec4 kMutedGray(0.58f, 0.54f, 0.56f, 1.00f);
-const ImVec4 kAmberGold(1.00f, 0.72f, 0.24f, 1.00f);
-const ImVec4 kEmeraldOk(0.32f, 0.86f, 0.52f, 1.00f);
+// Palet Warna Red-Black Tree (Obsidian Glass, Crimson Accent & Crisp White)
+const ImVec4 kCrimson(0.92f, 0.22f, 0.28f, 1.00f);
+const ImVec4 kCrimsonBright(1.00f, 0.36f, 0.41f, 1.00f);
+const ImVec4 kPureWhite(0.96f, 0.96f, 0.97f, 1.00f);
+const ImVec4 kSoftWhite(0.84f, 0.82f, 0.85f, 1.00f);
+const ImVec4 kMutedGray(0.56f, 0.54f, 0.58f, 1.00f);
+const ImVec4 kAmberGold(1.00f, 0.74f, 0.26f, 1.00f);
+const ImVec4 kEmeraldOk(0.32f, 0.86f, 0.54f, 1.00f);
 
 void insertSorted(std::vector<std::string>& values, const std::string& value) {
     std::size_t position = values.size();
@@ -47,20 +47,56 @@ int indexOf(const std::vector<std::string>& values, const std::string& value) {
 }
 
 void drawBadge(const char* text, const ImVec4& bgColor, const ImVec4& borderColor,
-               const ImVec4& textColor) {
-    const ImVec2 pad(10.0f, 4.0f);
+               const ImVec4& textColor, float rounding = 10.0f) {
+    const ImVec2 pad(11.0f, 4.0f);
     const ImVec2 textSize = ImGui::CalcTextSize(text);
     const ImVec2 pos = ImGui::GetCursorScreenPos();
     const ImVec2 boxMax(pos.x + textSize.x + pad.x * 2.0f,
                         pos.y + textSize.y + pad.y * 2.0f);
 
     ImDrawList* drawList = ImGui::GetWindowDrawList();
-    drawList->AddRectFilled(pos, boxMax, ImGui::ColorConvertFloat4ToU32(bgColor), 6.0f);
-    drawList->AddRect(pos, boxMax, ImGui::ColorConvertFloat4ToU32(borderColor), 6.0f, 0, 1.2f);
+    drawList->AddRectFilled(pos, boxMax, ImGui::ColorConvertFloat4ToU32(bgColor), rounding);
+    drawList->AddRect(pos, boxMax, ImGui::ColorConvertFloat4ToU32(borderColor), rounding, 0, 1.0f);
     drawList->AddText(ImVec2(pos.x + pad.x, pos.y + pad.y),
                       ImGui::ColorConvertFloat4ToU32(textColor), text);
 
     ImGui::Dummy(ImVec2(boxMax.x - pos.x, boxMax.y - pos.y));
+}
+
+bool drawSegmentedButton(const char* label, bool active, float width, float height = 34.0f) {
+    ImGui::PushStyleColor(
+        ImGuiCol_Button,
+        active ? ImVec4(0.76f, 0.14f, 0.21f, 0.96f)
+               : ImVec4(0.09f, 0.05f, 0.07f, 0.80f));
+    ImGui::PushStyleColor(
+        ImGuiCol_ButtonHovered,
+        active ? ImVec4(0.88f, 0.19f, 0.26f, 1.00f)
+               : ImVec4(0.16f, 0.08f, 0.11f, 0.94f));
+    ImGui::PushStyleColor(
+        ImGuiCol_ButtonActive,
+        active ? ImVec4(0.60f, 0.10f, 0.16f, 1.00f)
+               : ImVec4(0.22f, 0.10f, 0.14f, 1.00f));
+    ImGui::PushStyleColor(
+        ImGuiCol_Border,
+        active ? ImVec4(0.95f, 0.28f, 0.35f, 0.60f)
+               : ImVec4(0.65f, 0.22f, 0.28f, 0.22f));
+    ImGui::PushStyleColor(ImGuiCol_Text, active ? kPureWhite : kSoftWhite);
+
+    const bool clicked = ImGui::Button(label, ImVec2(width, height));
+    ImGui::PopStyleColor(5);
+    return clicked;
+}
+
+bool drawSecondaryButton(const char* label, const ImVec2& size) {
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.11f, 0.06f, 0.08f, 0.88f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.20f, 0.10f, 0.13f, 0.96f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.28f, 0.12f, 0.16f, 1.00f));
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.68f, 0.24f, 0.30f, 0.32f));
+    ImGui::PushStyleColor(ImGuiCol_Text, kPureWhite);
+
+    const bool clicked = ImGui::Button(label, size);
+    ImGui::PopStyleColor(5);
+    return clicked;
 }
 
 }  // namespace
@@ -74,15 +110,16 @@ AppUI::AppUI(Dictionary& dictionary,
     : dictionary_(dictionary),
       window_(window),
       renderer_(renderer),
-      direction_(Direction::IndonesianToEnglish),
+      direction_(Direction::EnglishToIndonesian),
       hasSearched_(false),
-      showVisualizer_(false),
+      sidebarTab_(SidebarTab::Suggestions),
+      resultTab_(ResultTab::Definition),
       statusMessage_(initialMessage),
       bgTexture_(nullptr),
       bgWidth_(0),
       bgHeight_(0),
       selectedBgIndex_(0),
-      bgOverlayAlpha_(0.28f),
+      bgOverlayAlpha_(0.32f),
       openBgPopup_(false),
       titleFont_(titleFont),
       headingFont_(headingFont) {
@@ -272,10 +309,26 @@ void AppUI::performSearch() {
     }
 
     result_ = dictionary_.lookup(rawQuery, direction_);
+    if (!result_.found) {
+        const Direction otherDirection =
+            (direction_ == Direction::IndonesianToEnglish)
+                ? Direction::EnglishToIndonesian
+                : Direction::IndonesianToEnglish;
+        const LookupResult fallback = dictionary_.lookup(rawQuery, otherDirection);
+        if (fallback.found) {
+            direction_ = otherDirection;
+            result_ = fallback;
+        }
+    }
+
     hasSearched_ = true;
+    resultTab_ = ResultTab::Definition;
     statusMessage_ = result_.message;
 
     gimmickManager_.TriggerByKeyword(rawQuery);
+    if (result_.found) {
+        gimmickManager_.TriggerByKeyword(result_.translation);
+    }
 
     if (result_.found) {
         for (std::size_t i = 0; i < history_.size();) {
@@ -303,6 +356,13 @@ void AppUI::refreshSuggestions() {
         return;
     }
     suggestions_ = dictionary_.suggestions(query_, direction_, 6);
+    if (suggestions_.empty()) {
+        const Direction otherDirection =
+            (direction_ == Direction::IndonesianToEnglish)
+                ? Direction::EnglishToIndonesian
+                : Direction::IndonesianToEnglish;
+        suggestions_ = dictionary_.suggestions(query_, otherDirection, 6);
+    }
 }
 
 void AppUI::render() {
@@ -321,15 +381,15 @@ void AppUI::render() {
     drawHeader();
     ImGui::Spacing();
 
-    float leftWidth = io.DisplaySize.x * 0.34f;
-    if (leftWidth < 330.0f) {
-        leftWidth = 330.0f;
+    float leftWidth = io.DisplaySize.x * 0.31f;
+    if (leftWidth < 310.0f) {
+        leftWidth = 310.0f;
     }
-    if (leftWidth > 420.0f) {
-        leftWidth = 420.0f;
+    if (leftWidth > 385.0f) {
+        leftWidth = 385.0f;
     }
 
-    const float footerReserve = 42.0f;
+    const float footerReserve = 36.0f;
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 18.0f));
     if (ImGui::BeginChild("searchPanel", ImVec2(leftWidth, -footerReserve),
@@ -359,52 +419,69 @@ void AppUI::render() {
 void AppUI::drawHeader() {
     const ImVec2 startPos = ImGui::GetCursorScreenPos();
     const float availWidth = ImGui::GetContentRegionAvail().x;
-    const float bannerHeight = 58.0f;
+    const float bannerHeight = 62.0f;
 
     ImDrawList* drawList = ImGui::GetWindowDrawList();
     const ImVec2 bannerMax(startPos.x + availWidth, startPos.y + bannerHeight);
 
-    drawList->AddRectFilled(startPos, bannerMax, IM_COL32(16, 7, 10, 200), 10.0f);
-    drawList->AddRect(startPos, bannerMax, IM_COL32(145, 36, 50, 95), 10.0f, 0, 1.0f);
+    drawList->AddRectFilled(startPos, bannerMax, IM_COL32(14, 7, 10, 215), 12.0f);
+    drawList->AddRect(startPos, bannerMax, IM_COL32(165, 52, 68, 72), 12.0f, 0, 1.0f);
+    // Aksen garis crimson tipis di sisi kiri header
+    drawList->AddRectFilled(
+        ImVec2(startPos.x + 8.0f, startPos.y + 14.0f),
+        ImVec2(startPos.x + 12.0f, startPos.y + bannerHeight - 14.0f),
+        IM_COL32(235, 58, 76, 230), 2.0f);
 
-    ImGui::SetCursorScreenPos(ImVec2(startPos.x + 20.0f, startPos.y + 15.0f));
-    ImGui::BeginGroup();
+    const bool rbtOk = (validationMessage_.find("ERROR") == std::string::npos);
+    const char* badgeText = rbtOk ? "RBT Valid" : "RBT Error";
+    const float badgeWidth = ImGui::CalcTextSize(badgeText).x + 24.0f;
+    const float bgBtnWidth = 124.0f;
+    const float rightControlsWidth = badgeWidth + bgBtnWidth + 38.0f;
+    const float leftMaxX = bannerMax.x - rightControlsWidth;
+
+    const float titleY = startPos.y + (titleFont_ != nullptr ? 17.0f : 20.0f);
+    ImGui::SetCursorScreenPos(ImVec2(startPos.x + 24.0f, titleY));
     if (titleFont_ != nullptr) {
         ImGui::PushFont(titleFont_);
     }
     ImGui::TextColored(kPureWhite, "The Programmer's Nightmare");
+    const float titleEndX = ImGui::GetItemRectMax().x;
     if (titleFont_ != nullptr) {
         ImGui::PopFont();
     }
-    ImGui::SameLine(0.0f, 14.0f);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f);
-    ImGui::TextColored(kCrimsonBright, "Kamus RBT");
-    ImGui::SameLine(0.0f, 10.0f);
-    ImGui::TextColored(kMutedGray, "|  Strukdat B1");
-    ImGui::EndGroup();
 
-    const bool rbtOk = (validationMessage_.find("ERROR") == std::string::npos);
-    const char* badgeText = rbtOk ? "RBT Valid" : "RBT Error";
-    const float badgeWidth = ImGui::CalcTextSize(badgeText).x + 22.0f;
-    const float bgBtnWidth = 126.0f;
+    // Tampilkan tag & subjudul hanya jika ruang cukup agar tidak pernah bertumpuk
+    if (titleEndX + 120.0f < leftMaxX) {
+        ImGui::SetCursorScreenPos(ImVec2(titleEndX + 14.0f, startPos.y + 18.0f));
+        drawBadge("Kamus RBT",
+                  ImVec4(0.76f, 0.14f, 0.21f, 0.24f),
+                  ImVec4(0.88f, 0.22f, 0.29f, 0.45f),
+                  kCrimsonBright, 8.0f);
+        const float badgeEndX = ImGui::GetItemRectMax().x;
+        if (badgeEndX + 115.0f < leftMaxX) {
+            ImGui::SetCursorScreenPos(ImVec2(badgeEndX + 12.0f, startPos.y + 22.0f));
+            ImGui::TextColored(kMutedGray, "Strukdat B1");
+        }
+    }
 
     ImGui::SetCursorScreenPos(
-        ImVec2(bannerMax.x - bgBtnWidth - badgeWidth - 26.0f, startPos.y + 15.0f));
+        ImVec2(bannerMax.x - bgBtnWidth - badgeWidth - 28.0f, startPos.y + 18.0f));
     drawBadge(badgeText,
-              rbtOk ? ImVec4(0.08f, 0.22f, 0.14f, 0.85f) : ImVec4(0.32f, 0.08f, 0.10f, 0.90f),
-              rbtOk ? ImVec4(0.26f, 0.78f, 0.46f, 0.55f) : kCrimson,
-              rbtOk ? kEmeraldOk : kCrimsonBright);
+              rbtOk ? ImVec4(0.08f, 0.24f, 0.15f, 0.85f) : ImVec4(0.32f, 0.08f, 0.10f, 0.90f),
+              rbtOk ? ImVec4(0.28f, 0.80f, 0.48f, 0.50f) : kCrimson,
+              rbtOk ? kEmeraldOk : kCrimsonBright, 10.0f);
 
     ImGui::SetCursorScreenPos(
-        ImVec2(bannerMax.x - bgBtnWidth - 16.0f, startPos.y + 14.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10.0f, 5.0f));
-    if (ImGui::Button("Background", ImVec2(bgBtnWidth, 30.0f))) {
+        ImVec2(bannerMax.x - bgBtnWidth - 16.0f, startPos.y + 15.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10.0f, 6.0f));
+    if (drawSecondaryButton("Background", ImVec2(bgBtnWidth, 32.0f))) {
         refreshBackgroundOptions();
         openBgPopup_ = true;
     }
     ImGui::PopStyleVar();
 
-    ImGui::SetCursorScreenPos(ImVec2(startPos.x, bannerMax.y + 4.0f));
+    ImGui::SetCursorScreenPos(startPos);
+    ImGui::Dummy(ImVec2(availWidth, bannerHeight));
 }
 
 void AppUI::drawBackgroundPopup() {
@@ -422,22 +499,22 @@ void AppUI::drawBackgroundPopup() {
         if (headingFont_ != nullptr) {
             ImGui::PushFont(headingFont_);
         }
-        ImGui::TextColored(kCrimsonBright, "PILIH CUSTOM BACKGROUND");
+        ImGui::TextColored(kPureWhite, "Custom Background");
         if (headingFont_ != nullptr) {
             ImGui::PopFont();
         }
-        ImGui::TextColored(kSoftWhite, "Folder khusus: assets/backgrounds/");
-        ImGui::TextColored(kMutedGray, "Format didukung: .png, .jpg, .jpeg, .bmp");
+        ImGui::TextColored(kMutedGray, "Folder: assets/backgrounds/  (.png, .jpg, .jpeg, .bmp)");
+        ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
 
-        if (ImGui::BeginChild("bgList", ImVec2(444.0f, 210.0f),
+        if (ImGui::BeginChild("bgList", ImVec2(440.0f, 210.0f),
                               ImGuiChildFlags_Borders)) {
             for (std::size_t i = 0; i < bgOptions_.size(); ++i) {
                 const bool isSelected = (static_cast<int>(i) == selectedBgIndex_);
                 ImGui::PushID(static_cast<int>(i));
                 if (ImGui::Selectable(bgOptions_[i].label.c_str(), isSelected, 0,
-                                      ImVec2(0.0f, 28.0f))) {
+                                      ImVec2(0.0f, 30.0f))) {
                     selectBackground(static_cast<int>(i));
                     statusMessage_ = "Background diubah: " + bgOptions_[i].label;
                 }
@@ -447,17 +524,17 @@ void AppUI::drawBackgroundPopup() {
         ImGui::EndChild();
 
         ImGui::Spacing();
-        ImGui::TextColored(kSoftWhite, "Kegelapan Overlay Background");
+        ImGui::TextColored(kSoftWhite, "Kegelapan Overlay");
         ImGui::SetNextItemWidth(-1.0f);
         ImGui::SliderFloat("##bgOverlay", &bgOverlayAlpha_, 0.0f, 0.85f, "%.2f");
 
         ImGui::Spacing();
-        if (ImGui::Button("REFRESH FOLDER", ImVec2(170.0f, 36.0f))) {
+        if (drawSecondaryButton("Refresh Folder", ImVec2(150.0f, 36.0f))) {
             refreshBackgroundOptions();
             statusMessage_ = "Folder assets/backgrounds/ di-scan ulang.";
         }
         ImGui::SameLine();
-        if (ImGui::Button("TUTUP", ImVec2(120.0f, 36.0f))) {
+        if (ImGui::Button("Tutup", ImVec2(110.0f, 36.0f))) {
             ImGui::CloseCurrentPopup();
         }
 
@@ -478,27 +555,15 @@ void AppUI::drawSearchPanel() {
     const float toggleWidth = (ImGui::GetContentRegionAvail().x - 8.0f) * 0.5f;
     const bool isIdToEn = (direction_ == Direction::IndonesianToEnglish);
 
-    auto drawDirectionButton = [&](const char* label, bool active, Direction target) {
-        ImGui::PushStyleColor(
-            ImGuiCol_Button,
-            active ? ImVec4(0.76f, 0.14f, 0.21f, 1.00f)
-                   : ImVec4(0.10f, 0.05f, 0.07f, 0.85f));
-        ImGui::PushStyleColor(
-            ImGuiCol_ButtonHovered,
-            active ? ImVec4(0.88f, 0.18f, 0.25f, 1.00f)
-                   : ImVec4(0.18f, 0.08f, 0.11f, 0.95f));
-        ImGui::PushStyleColor(ImGuiCol_Text, active ? kPureWhite : kSoftWhite);
-
-        if (ImGui::Button(label, ImVec2(toggleWidth, 34.0f))) {
-            direction_ = target;
-            refreshSuggestions();
-        }
-        ImGui::PopStyleColor(3);
-    };
-
-    drawDirectionButton("ID -> EN", isIdToEn, Direction::IndonesianToEnglish);
+    if (drawSegmentedButton("ID -> EN", isIdToEn, toggleWidth, 34.0f)) {
+        direction_ = Direction::IndonesianToEnglish;
+        refreshSuggestions();
+    }
     ImGui::SameLine(0.0f, 8.0f);
-    drawDirectionButton("EN -> ID", !isIdToEn, Direction::EnglishToIndonesian);
+    if (drawSegmentedButton("EN -> ID", !isIdToEn, toggleWidth, 34.0f)) {
+        direction_ = Direction::EnglishToIndonesian;
+        refreshSuggestions();
+    }
 
     ImGui::Spacing();
     ImGui::SetNextItemWidth(-1.0f);
@@ -507,97 +572,146 @@ void AppUI::drawSearchPanel() {
                                  ImGuiInputTextFlags_EnterReturnsTrue)) {
         performSearch();
     }
+    if (ImGui::IsItemEdited() && query_[0] != '\0') {
+        sidebarTab_ = SidebarTab::Suggestions;
+    }
 
     const float actionWidth = (ImGui::GetContentRegionAvail().x - 8.0f) * 0.5f;
     if (ImGui::Button("Cari", ImVec2(actionWidth, 36.0f))) {
         performSearch();
     }
     ImGui::SameLine(0.0f, 8.0f);
-
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.06f, 0.08f, 0.85f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.22f, 0.09f, 0.12f, 0.95f));
-    if (ImGui::Button("Reset", ImVec2(actionWidth, 36.0f))) {
+    if (drawSecondaryButton("Reset", ImVec2(actionWidth, 36.0f))) {
         query_[0] = '\0';
         suggestions_.clear();
         result_ = LookupResult();
         hasSearched_ = false;
+        resultTab_ = ResultTab::Definition;
         statusMessage_ = "Pencarian direset.";
     }
-    ImGui::PopStyleColor(2);
 
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
     refreshSuggestions();
 
-    const float remainingY = ImGui::GetContentRegionAvail().y;
-    const float footerHeight = 32.0f;
-    const float listBudget = (remainingY - footerHeight - 64.0f);
-    float suggestHeight = listBudget * 0.50f;
-    if (suggestHeight < 90.0f) {
-        suggestHeight = 90.0f;
+    // Segmented tab agar Saran dan Riwayat tidak bertumpuk vertikal
+    char suggestTabLabel[48];
+    char historyTabLabel[48];
+    std::snprintf(suggestTabLabel, sizeof(suggestTabLabel), "Saran (%d)",
+                  static_cast<int>(suggestions_.size()));
+    std::snprintf(historyTabLabel, sizeof(historyTabLabel), "Riwayat (%d)",
+                  static_cast<int>(history_.size()));
+
+    const float tabWidth = (ImGui::GetContentRegionAvail().x - 8.0f) * 0.5f;
+    if (drawSegmentedButton(suggestTabLabel,
+                            sidebarTab_ == SidebarTab::Suggestions,
+                            tabWidth, 32.0f)) {
+        sidebarTab_ = SidebarTab::Suggestions;
     }
-    float historyHeight = listBudget - suggestHeight;
-    if (historyHeight < 90.0f) {
-        historyHeight = 90.0f;
+    ImGui::SameLine(0.0f, 8.0f);
+    if (drawSegmentedButton(historyTabLabel,
+                            sidebarTab_ == SidebarTab::History,
+                            tabWidth, 32.0f)) {
+        sidebarTab_ = SidebarTab::History;
     }
 
-    ImGui::TextColored(kSoftWhite, "Saran (%d)", static_cast<int>(suggestions_.size()));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.05f, 0.02f, 0.03f, 0.45f));
-    if (ImGui::BeginChild("suggestions", ImVec2(0.0f, suggestHeight), ImGuiChildFlags_None)) {
-        if (suggestions_.empty()) {
-            ImGui::TextColored(kMutedGray, "Ketik huruf untuk melihat saran...");
-        } else {
-            for (std::size_t i = 0; i < suggestions_.size(); ++i) {
-                ImGui::PushID(static_cast<int>(i));
-                if (ImGui::Selectable(suggestions_[i].c_str(), false, 0,
-                                      ImVec2(0.0f, 26.0f))) {
-                    setQuery(suggestions_[i]);
-                    performSearch();
+    ImGui::Spacing();
+
+    const float bottomCounterReserve = 38.0f;
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.04f, 0.02f, 0.03f, 0.45f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10.0f, 10.0f));
+    if (ImGui::BeginChild("sidebarList", ImVec2(0.0f, -bottomCounterReserve),
+                          ImGuiChildFlags_Borders)) {
+        if (sidebarTab_ == SidebarTab::Suggestions) {
+            if (suggestions_.empty()) {
+                ImGui::Spacing();
+                ImGui::TextColored(kMutedGray,
+                                   query_[0] == '\0'
+                                       ? "Ketik huruf untuk melihat saran..."
+                                       : "Tidak ada saran yang cocok.");
+            } else {
+                for (std::size_t i = 0; i < suggestions_.size(); ++i) {
+                    ImGui::PushID(static_cast<int>(i));
+                    if (ImGui::Selectable(suggestions_[i].c_str(), false, 0,
+                                          ImVec2(0.0f, 32.0f))) {
+                        setQuery(suggestions_[i]);
+                        performSearch();
+                        ImGui::PopID();
+                        break;
+                    }
                     ImGui::PopID();
-                    break;
                 }
-                ImGui::PopID();
+            }
+        } else {
+            if (history_.empty()) {
+                ImGui::Spacing();
+                ImGui::TextColored(kMutedGray, "Belum ada riwayat pencarian.");
+            } else {
+                for (std::size_t i = 0; i < history_.size(); ++i) {
+                    const char* dirTag =
+                        (history_[i].direction == Direction::IndonesianToEnglish)
+                            ? "ID->EN"
+                            : "EN->ID";
+                    ImGui::PushID(static_cast<int>(i));
+                    const ImVec2 rowStart = ImGui::GetCursorScreenPos();
+                    const float rowWidth = ImGui::GetContentRegionAvail().x;
+                    if (ImGui::Selectable(history_[i].query.c_str(), false, 0,
+                                          ImVec2(0.0f, 32.0f))) {
+                        direction_ = history_[i].direction;
+                        setQuery(history_[i].query);
+                        performSearch();
+                        ImGui::PopID();
+                        break;
+                    }
+                    const ImVec2 tagSize = ImGui::CalcTextSize(dirTag);
+                    ImGui::GetWindowDrawList()->AddText(
+                        ImVec2(rowStart.x + rowWidth - tagSize.x - 6.0f,
+                               rowStart.y + (32.0f - tagSize.y) * 0.5f),
+                        ImGui::ColorConvertFloat4ToU32(kMutedGray),
+                        dirTag);
+                    ImGui::PopID();
+                }
             }
         }
     }
     ImGui::EndChild();
+    ImGui::PopStyleVar();
     ImGui::PopStyleColor();
 
     ImGui::Spacing();
-    ImGui::TextColored(kSoftWhite, "Riwayat (%d)", static_cast<int>(history_.size()));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.05f, 0.02f, 0.03f, 0.45f));
-    if (ImGui::BeginChild("history", ImVec2(0.0f, historyHeight), ImGuiChildFlags_None)) {
-        if (history_.empty()) {
-            ImGui::TextColored(kMutedGray, "Belum ada riwayat pencarian.");
-        } else {
-            for (std::size_t i = 0; i < history_.size(); ++i) {
-                const std::string label = history_[i].query +
-                    (history_[i].direction == Direction::IndonesianToEnglish
-                         ? "  [ID->EN]" : "  [EN->ID]");
-                ImGui::PushID(static_cast<int>(i));
-                if (ImGui::Selectable(label.c_str(), false, 0,
-                                      ImVec2(0.0f, 26.0f))) {
-                    direction_ = history_[i].direction;
-                    setQuery(history_[i].query);
-                    performSearch();
-                    ImGui::PopID();
-                    break;
-                }
-                ImGui::PopID();
-            }
-        }
-    }
-    ImGui::EndChild();
-    ImGui::PopStyleColor();
-
-    ImGui::Spacing();
-    ImGui::TextColored(kMutedGray, "%d istilah tersedia di Red-Black Tree",
+    ImGui::TextColored(kMutedGray, "%d istilah di Red-Black Tree",
                        static_cast<int>(dictionary_.size()));
 }
 
 void AppUI::drawResultPanel() {
+    // Segmented tab bar di atas panel kanan: Definisi | Visualisasi RBT
+    const float tabWidth = 172.0f;
+    if (drawSegmentedButton("Definisi", resultTab_ == ResultTab::Definition, tabWidth, 34.0f)) {
+        resultTab_ = ResultTab::Definition;
+    }
+    ImGui::SameLine(0.0f, 8.0f);
+    if (drawSegmentedButton("Visualisasi RBT", resultTab_ == ResultTab::Visualizer, tabWidth, 34.0f)) {
+        resultTab_ = ResultTab::Visualizer;
+    }
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    if (resultTab_ == ResultTab::Visualizer) {
+        drawVisualizer();
+        return;
+    }
+
     if (!hasSearched_) {
+        ImGui::Spacing();
+        drawBadge("RED-BLACK TREE  |  O(log n)",
+                  ImVec4(0.76f, 0.14f, 0.21f, 0.18f),
+                  ImVec4(0.88f, 0.22f, 0.29f, 0.42f),
+                  kCrimsonBright, 10.0f);
+        ImGui::Spacing();
+
         if (titleFont_ != nullptr) {
             ImGui::PushFont(titleFont_);
         }
@@ -606,10 +720,12 @@ void AppUI::drawResultPanel() {
             ImGui::PopFont();
         }
         ImGui::Spacing();
-        ImGui::TextWrapped(
-            "Cari istilah pemrograman Indonesia <-> Inggris dengan pencarian O(log n). "
-            "Pilih salah satu contoh di bawah untuk langsung mencoba:");
+        ImGui::TextColored(kSoftWhite,
+                           "Cari istilah pemrograman Indonesia <-> Inggris secara instan.");
         ImGui::Spacing();
+        ImGui::Spacing();
+
+        ImGui::TextColored(kMutedGray, "Coba cepat");
         ImGui::Spacing();
 
         struct ExampleChip {
@@ -630,50 +746,52 @@ void AppUI::drawResultPanel() {
         float rowUsed = 0.0f;
 
         for (std::size_t i = 0; i < sizeof(examples) / sizeof(examples[0]); ++i) {
-            const float btnW = ImGui::CalcTextSize(examples[i].term).x + padX + 8.0f;
+            const float btnW = ImGui::CalcTextSize(examples[i].term).x + padX + 10.0f;
             if (i > 0 && rowUsed + spacingX + btnW <= availW) {
                 ImGui::SameLine();
                 rowUsed += spacingX + btnW;
             } else {
                 rowUsed = btnW;
             }
-            if (ImGui::Button(examples[i].term, ImVec2(btnW, 34.0f))) {
+            if (drawSecondaryButton(examples[i].term, ImVec2(btnW, 34.0f))) {
                 direction_ = examples[i].dir;
                 setQuery(examples[i].term);
                 performSearch();
             }
         }
 
-        ImGui::Spacing();
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::Spacing();
-        ImGui::TextColored(kMutedGray,
-                           "Tip: Coba cari kata rahasia seperti \"bug\", \"cookie\", "
-                           "\"firewall\", atau \"debug invaders\".");
         return;
     }
 
     if (!result_.found) {
-        if (headingFont_ != nullptr) {
-            ImGui::PushFont(headingFont_);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.10f, 0.04f, 0.06f, 0.65f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 18.0f));
+        if (ImGui::BeginChild("notFoundCard", ImVec2(0.0f, 130.0f), ImGuiChildFlags_Borders)) {
+            if (headingFont_ != nullptr) {
+                ImGui::PushFont(headingFont_);
+            }
+            ImGui::TextColored(kCrimsonBright, "Istilah Tidak Ditemukan");
+            if (headingFont_ != nullptr) {
+                ImGui::PopFont();
+            }
+            ImGui::Spacing();
+            ImGui::TextWrapped("%s", result_.message.c_str());
+            ImGui::Spacing();
+            ImGui::TextColored(
+                kMutedGray,
+                "Coba ubah arah terjemahan (ID -> EN / EN -> ID) atau periksa ejaan.");
         }
-        ImGui::TextColored(kCrimsonBright, "Istilah Tidak Ditemukan");
-        if (headingFont_ != nullptr) {
-            ImGui::PopFont();
-        }
-        ImGui::Spacing();
-        ImGui::TextWrapped("%s", result_.message.c_str());
-        ImGui::Spacing();
-        ImGui::TextColored(kMutedGray,
-                           "Coba ubah arah terjemahan (ID->EN / EN->ID) atau periksa ejaan.");
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor();
         return;
     }
 
+    // Metadata baris atas
     drawBadge(result_.category.c_str(),
-              ImVec4(0.22f, 0.06f, 0.09f, 0.90f),
-              ImVec4(0.72f, 0.18f, 0.24f, 0.55f),
-              kSoftWhite);
+              ImVec4(0.24f, 0.07f, 0.10f, 0.85f),
+              ImVec4(0.78f, 0.20f, 0.26f, 0.50f),
+              kPureWhite, 10.0f);
     ImGui::SameLine(0.0f, 12.0f);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f);
     ImGui::TextColored(kMutedGray, "%s",
@@ -682,42 +800,44 @@ void AppUI::drawResultPanel() {
                            : "English -> Indonesia");
 
     ImGui::Spacing();
-    if (headingFont_ != nullptr) {
-        ImGui::PushFont(headingFont_);
-    }
-    ImGui::TextColored(kSoftWhite, "%s", result_.query.c_str());
-    if (headingFont_ != nullptr) {
-        ImGui::PopFont();
-    }
 
-    if (titleFont_ != nullptr) {
-        ImGui::PushFont(titleFont_);
+    // Kartu utama hasil terjemahan
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.09f, 0.04f, 0.06f, 0.68f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 16.0f));
+    if (ImGui::BeginChild("translationCard", ImVec2(0.0f, 112.0f), ImGuiChildFlags_Borders)) {
+        if (headingFont_ != nullptr) {
+            ImGui::PushFont(headingFont_);
+        }
+        ImGui::TextColored(kSoftWhite, "%s", result_.query.c_str());
+        if (headingFont_ != nullptr) {
+            ImGui::PopFont();
+        }
+        ImGui::Spacing();
+        if (titleFont_ != nullptr) {
+            ImGui::PushFont(titleFont_);
+        }
+        ImGui::TextColored(kCrimsonBright, "%s", result_.translation.c_str());
+        if (titleFont_ != nullptr) {
+            ImGui::PopFont();
+        }
     }
-    ImGui::TextColored(kCrimsonBright, "%s", result_.translation.c_str());
-    if (titleFont_ != nullptr) {
-        ImGui::PopFont();
-    }
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
 
     ImGui::Spacing();
-    ImGui::Separator();
-    ImGui::Spacing();
 
-    ImGui::TextColored(kMutedGray, "Penjelasan");
-    ImGui::Spacing();
-    ImGui::TextWrapped("%s", result_.description.c_str());
-
-    ImGui::Spacing();
-    ImGui::Spacing();
-
-    const char* toggleLabel = showVisualizer_ ? "Sembunyikan Red-Black Tree"
-                                              : "Lihat Red-Black Tree";
-    if (ImGui::Button(toggleLabel, ImVec2(250.0f, 36.0f))) {
-        showVisualizer_ = !showVisualizer_;
+    // Kartu penjelasan
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.06f, 0.03f, 0.04f, 0.55f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 16.0f));
+    if (ImGui::BeginChild("explanationCard", ImVec2(0.0f, 150.0f), ImGuiChildFlags_Borders)) {
+        ImGui::TextColored(kMutedGray, "Penjelasan");
+        ImGui::Spacing();
+        ImGui::TextWrapped("%s", result_.description.c_str());
     }
-
-    if (showVisualizer_) {
-        drawVisualizer();
-    }
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
 }
 
 void AppUI::drawStatusPanel() {
@@ -734,20 +854,33 @@ void AppUI::drawStatusPanel() {
 }
 
 void AppUI::drawVisualizer() {
-    ImGui::Spacing();
-    if (headingFont_ != nullptr) {
-        ImGui::PushFont(headingFont_);
-    }
-    ImGui::TextColored(kCrimsonBright, "RED-BLACK TREE VISUALIZER");
-    if (headingFont_ != nullptr) {
-        ImGui::PopFont();
-    }
-
     const std::vector<NodeView> nodes = dictionary_.treeNodes(direction_);
     if (nodes.empty()) {
         ImGui::TextColored(kMutedGray, "Tree is empty.");
         return;
     }
+
+    // Header ringkas di atas canvas visualizer
+    if (headingFont_ != nullptr) {
+        ImGui::PushFont(headingFont_);
+    }
+    ImGui::TextColored(kPureWhite, "Red-Black Tree");
+    if (headingFont_ != nullptr) {
+        ImGui::PopFont();
+    }
+    ImGui::SameLine(0.0f, 12.0f);
+    char countText[32];
+    std::snprintf(countText, sizeof(countText), "%d node", static_cast<int>(nodes.size()));
+    drawBadge(countText,
+              ImVec4(0.76f, 0.14f, 0.21f, 0.22f),
+              ImVec4(0.88f, 0.22f, 0.29f, 0.45f),
+              kCrimsonBright, 8.0f);
+    ImGui::SameLine(0.0f, 16.0f);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f);
+    ImGui::TextColored(kMutedGray,
+                       "Merah = RED  |  Gelap = BLACK  |  Emas = Hasil Cari");
+
+    ImGui::Spacing();
 
     std::vector<std::string> sortedKeys;
     sortedKeys.reserve(nodes.size());
@@ -757,8 +890,8 @@ void AppUI::drawVisualizer() {
 
     ImFont* nodeFont = ImGui::GetFont();
     const float nodeFontSize = 14.0f;
-    const float minColumnWidth = 92.0f;
-    const float levelHeight = 62.0f;
+    const float minColumnWidth = 148.0f;
+    const float levelHeight = 68.0f;
 
     const ImVec2 available = ImGui::GetContentRegionAvail();
     float columnWidth = (available.x - 24.0f) / static_cast<float>(sortedKeys.size());
@@ -768,33 +901,33 @@ void AppUI::drawVisualizer() {
 
     const float canvasWidth = std::max(
         available.x - 16.0f,
-        static_cast<float>(sortedKeys.size()) * columnWidth + 24.0f);
+        static_cast<float>(sortedKeys.size()) * columnWidth + 32.0f);
 
     std::vector<VisualNode> positions(nodes.size());
-    float maxY = 70.0f;
+    float maxY = 80.0f;
     for (std::size_t i = 0; i < nodes.size(); ++i) {
         const int column = indexOf(sortedKeys, nodes[i].key);
-        positions[i].x = 12.0f + (static_cast<float>(column) + 0.5f) * columnWidth;
-        positions[i].y = 26.0f + static_cast<float>(nodes[i].depth) * levelHeight;
-        if (positions[i].y + 34.0f > maxY) {
-            maxY = positions[i].y + 34.0f;
+        positions[i].x = 16.0f + (static_cast<float>(column) + 0.5f) * columnWidth;
+        positions[i].y = 32.0f + static_cast<float>(nodes[i].depth) * levelHeight;
+        if (positions[i].y + 38.0f > maxY) {
+            maxY = positions[i].y + 38.0f;
         }
     }
 
-    float childHeight = available.y - 32.0f;
-    if (childHeight < 220.0f) {
-        childHeight = 220.0f;
+    float childHeight = available.y - 6.0f;
+    if (childHeight < 240.0f) {
+        childHeight = 240.0f;
     }
 
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.05f, 0.02f, 0.03f, 0.92f));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.04f, 0.02f, 0.03f, 0.88f));
     if (ImGui::BeginChild("rbtCanvas", ImVec2(0.0f, childHeight),
                           ImGuiChildFlags_Borders,
                           ImGuiWindowFlags_HorizontalScrollbar)) {
         const ImVec2 origin = ImGui::GetCursorScreenPos();
-        ImGui::Dummy(ImVec2(canvasWidth, maxY + 12.0f));
+        ImGui::Dummy(ImVec2(canvasWidth, maxY + 16.0f));
         ImDrawList* drawList = ImGui::GetWindowDrawList();
 
-        // Gambar garis penghubung parent -> child
+        // Gambar kurva Bezier penghubung parent -> child
         for (std::size_t i = 0; i < nodes.size(); ++i) {
             if (nodes[i].parentKey.empty()) {
                 continue;
@@ -807,12 +940,17 @@ void AppUI::drawVisualizer() {
                 }
             }
             if (parentIndex >= 0) {
-                drawList->AddLine(
-                    ImVec2(origin.x + positions[parentIndex].x,
-                           origin.y + positions[parentIndex].y + 13.0f),
-                    ImVec2(origin.x + positions[i].x,
-                           origin.y + positions[i].y - 13.0f),
-                    IM_COL32(205, 58, 72, 195), 2.0f);
+                const ImVec2 p0(origin.x + positions[parentIndex].x,
+                                origin.y + positions[parentIndex].y + 15.0f);
+                const ImVec2 p3(origin.x + positions[i].x,
+                                origin.y + positions[i].y - 15.0f);
+                const float midY = (p0.y + p3.y) * 0.5f;
+                drawList->AddBezierCubic(
+                    p0,
+                    ImVec2(p0.x, midY),
+                    ImVec2(p3.x, midY),
+                    p3,
+                    IM_COL32(205, 68, 82, 175), 2.0f);
             }
         }
 
@@ -822,43 +960,39 @@ void AppUI::drawVisualizer() {
                                 origin.y + positions[i].y);
             const ImVec2 textSize = nodeFont->CalcTextSizeA(
                 nodeFontSize, FLT_MAX, 0.0f, nodes[i].key.c_str());
-            const float boxHalfWidth = textSize.x * 0.5f + 10.0f;
-            const float boxHalfHeight = 13.0f;
+            const float boxHalfWidth = textSize.x * 0.5f + 12.0f;
+            const float boxHalfHeight = 15.0f;
 
             const bool isMatched = hasSearched_ && result_.found &&
                                    (nodes[i].key == result_.query);
 
-            const ImU32 fill = nodes[i].red ? IM_COL32(162, 22, 36, 255)
-                                            : IM_COL32(18, 15, 20, 255);
+            const ImU32 fill = nodes[i].red ? IM_COL32(168, 24, 38, 255)
+                                            : IM_COL32(20, 16, 22, 255);
             const ImU32 border = isMatched
-                                     ? IM_COL32(255, 196, 64, 255)
-                                     : (nodes[i].red ? IM_COL32(255, 86, 102, 255)
-                                                     : IM_COL32(145, 132, 138, 255));
+                                     ? IM_COL32(255, 198, 68, 255)
+                                     : (nodes[i].red ? IM_COL32(255, 92, 108, 240)
+                                                     : IM_COL32(142, 132, 140, 220));
 
             const ImVec2 boxMin(center.x - boxHalfWidth, center.y - boxHalfHeight);
             const ImVec2 boxMax(center.x + boxHalfWidth, center.y + boxHalfHeight);
 
             if (isMatched) {
                 drawList->AddRect(
-                    ImVec2(boxMin.x - 3.0f, boxMin.y - 3.0f),
-                    ImVec2(boxMax.x + 3.0f, boxMax.y + 3.0f),
-                    IM_COL32(255, 196, 64, 180), 7.0f, 0, 2.2f);
+                    ImVec2(boxMin.x - 4.0f, boxMin.y - 4.0f),
+                    ImVec2(boxMax.x + 4.0f, boxMax.y + 4.0f),
+                    IM_COL32(255, 198, 68, 170), 10.0f, 0, 2.4f);
             }
 
-            drawList->AddRectFilled(boxMin, boxMax, fill, 5.0f);
-            drawList->AddRect(boxMin, boxMax, border, 5.0f, 0, isMatched ? 2.2f : 1.5f);
+            drawList->AddRectFilled(boxMin, boxMax, fill, 8.0f);
+            drawList->AddRect(boxMin, boxMax, border, 8.0f, 0, isMatched ? 2.2f : 1.4f);
             drawEggText(drawList,
                         ImVec2(center.x - textSize.x * 0.5f,
                                center.y - textSize.y * 0.5f),
-                        IM_COL32(248, 244, 244, 255),
+                        IM_COL32(248, 244, 246, 255),
                         nodes[i].key.c_str(),
                         nodeFontSize);
         }
     }
     ImGui::EndChild();
     ImGui::PopStyleColor();
-
-    ImGui::TextColored(kSoftWhite,
-                       "Crimson = RED node  |  Obsidian = BLACK node  |  "
-                       "Gold outline = Matched query  |  Scroll horizontally if wide");
 }

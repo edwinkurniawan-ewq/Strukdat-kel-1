@@ -228,6 +228,7 @@ private:
             case OrbKind::SpreadShot: return IM_COL32(215, 65, 225, 255);
             case OrbKind::HealLife:   return IM_COL32(45, 205, 95, 255);
         }
+        return IM_COL32(255, 255, 255, 255);
     }
 
     void resetGame() {

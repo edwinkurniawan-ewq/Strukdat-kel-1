@@ -27,6 +27,16 @@ public:
     void render();
 
 private:
+    enum class SidebarTab {
+        Suggestions = 0,
+        History = 1
+    };
+
+    enum class ResultTab {
+        Definition = 0,
+        Visualizer = 1
+    };
+
     struct HistoryItem {
         std::string query;
         Direction direction = Direction::IndonesianToEnglish;
@@ -52,7 +62,8 @@ private:
     bool hasSearched_;
     std::vector<HistoryItem> history_;
     std::vector<std::string> suggestions_;
-    bool showVisualizer_;
+    SidebarTab sidebarTab_;
+    ResultTab resultTab_;
     std::string statusMessage_;
     std::string validationMessage_;
 
