@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cfloat>
+#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
@@ -122,7 +123,8 @@ AppUI::AppUI(Dictionary& dictionary,
       bgOverlayAlpha_(0.32f),
       openBgPopup_(false),
       titleFont_(titleFont),
-      headingFont_(headingFont) {
+      headingFont_(headingFont),
+      showSplash_(true) {
     query_[0] = '\0';
 
     std::string reason;
@@ -350,6 +352,28 @@ void AppUI::performSearch() {
     suggestions_.clear();
 }
 
+// Deteksi arah terjemahan dari teks yang diketik: cocok persis dulu, lalu awalan kata.
+void AppUI::detectDirection() {
+    const std::string key = TextUtil::normalizeKey(TextUtil::trim(query_));
+    if (key.empty()) {
+        return;
+    }
+    const bool exactId = dictionary_.lookup(key, Direction::IndonesianToEnglish).found;
+    const bool exactEn = dictionary_.lookup(key, Direction::EnglishToIndonesian).found;
+    if (exactId != exactEn) {
+        direction_ = exactId ? Direction::IndonesianToEnglish : Direction::EnglishToIndonesian;
+        return;
+    }
+    if (exactId && exactEn) {
+        return;  // ambigu: pertahankan arah sebelumnya
+    }
+    const bool prefId = !dictionary_.suggestions(key, Direction::IndonesianToEnglish, 1).empty();
+    const bool prefEn = !dictionary_.suggestions(key, Direction::EnglishToIndonesian, 1).empty();
+    if (prefId != prefEn) {
+        direction_ = prefId ? Direction::IndonesianToEnglish : Direction::EnglishToIndonesian;
+    }
+}
+
 void AppUI::refreshSuggestions() {
     if (query_[0] == '\0') {
         suggestions_.clear();
@@ -369,6 +393,12 @@ void AppUI::render() {
     const ImGuiIO& io = ImGui::GetIO();
 
     drawBackground(io.DisplaySize);
+
+    // Halaman depan (splash) ditampilkan dulu sebelum menu kamus.
+    if (showSplash_) {
+        drawSplash();
+        return;
+    }
 
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(io.DisplaySize, ImGuiCond_Always);
@@ -416,6 +446,177 @@ void AppUI::render() {
     invadersGame_.updateAndRender();
 }
 
+void AppUI::drawSplash() {
+    const ImGuiIO& io = ImGui::GetIO();
+    const float W = io.DisplaySize.x;
+    const float H = io.DisplaySize.y;
+    const float time = static_cast<float>(ImGui::GetTime());
+    // Faktor skala agar teks membesar mengikuti ukuran jendela (basis 1280x800).
+    float u = std::min(W / 1280.0f, H / 800.0f);
+    u = std::max(0.8f, std::min(u, 2.2f));
+
+    // Redupkan background khusus halaman depan (0 = tanpa redam, 1 = hitam penuh).
+    const float kSplashDim = 0.62f;
+    ImGui::GetBackgroundDrawList()->AddRectFilled(
+        ImVec2(0.0f, 0.0f), io.DisplaySize,
+        IM_COL32(0, 0, 0, static_cast<int>(kSplashDim * 255.0f)));
+
+    // Masuk ke menu kamus: tombol, ENTER, atau SPASI.
+    bool enter = ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_Space, false);
+
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(io.DisplaySize, ImGuiCond_Always);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::Begin("Splash", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                     ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoBringToFrontOnFocus);
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
+
+    const ImVec4 white(1.0f, 1.0f, 1.0f, 1.0f);
+    const ImVec4 red(1.0f, 0.18f, 0.24f, 1.0f);
+
+    auto textAt = [&](const char* text, float x, float y, const ImVec4& color, float scale) {
+        ImGui::SetWindowFontScale(scale);
+        ImGui::SetCursorScreenPos(ImVec2(x, y));
+        ImGui::TextColored(color, "%s", text);
+        ImGui::SetWindowFontScale(1.0f);
+    };
+    auto sizeOf = [&](const char* text, float scale) {
+        ImGui::SetWindowFontScale(scale);
+        const ImVec2 sz = ImGui::CalcTextSize(text);
+        ImGui::SetWindowFontScale(1.0f);
+        return sz;
+    };
+
+    // ---- Kiri: judul program (merah-putih) ----
+    const float leftCenterX = W * 0.27f;
+    if (titleFont_ != nullptr) ImGui::PushFont(titleFont_);
+    float titleScale = 3.3f * u;
+    const float maxTitleW = W * 0.45f;
+    const float line1W = sizeOf("The Programmer's", 1.0f).x;
+    if (line1W * titleScale > maxTitleW) {
+        titleScale = maxTitleW / line1W;
+    }
+    const ImVec2 t1 = sizeOf("The Programmer's", titleScale);
+    const ImVec2 t2 = sizeOf("Nightmare", titleScale);
+    const float titleBlockH = t1.y + t2.y;
+    const float titleTop = H * 0.40f - titleBlockH * 0.5f;
+    textAt("The Programmer's", leftCenterX - t1.x * 0.5f, titleTop, white, titleScale);
+    textAt("Nightmare", leftCenterX - t2.x * 0.5f, titleTop + t1.y, red, titleScale);
+    if (titleFont_ != nullptr) ImGui::PopFont();
+
+    // Garis aksen merah tipis di bawah judul
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float ruleY = titleTop + titleBlockH + 14.0f;
+    dl->AddRectFilled(ImVec2(leftCenterX - 70.0f * u, ruleY), ImVec2(leftCenterX + 70.0f * u, ruleY + 4.0f),
+                      IM_COL32(255, 46, 61, 255), 1.5f);
+
+    // ---- Kanan: Developed By ----
+    struct Member { const char* name; const char* nim; };
+    static const Member members[] = {
+        {"Ghithrif Asyraf",              "11251008"},
+        {"Abdul Mutalif",                "11251038"},
+        {"Kenzo Faeyza Xavier",          "11251058"},
+        {"Dzaky Icksan Kastara",         "11251070"},
+        {"Edwin Kurniawan Eka Julianda", "11251082"},
+    };
+    const float rightX = W * 0.53f;
+    float devScale = 1.75f * u;
+    {
+        // Pastikan baris terpanjang tidak keluar dari jendela.
+        float widest = 0.0f;
+        for (int i = 0; i < 5; ++i) {
+            char line[96];
+            std::snprintf(line, sizeof(line), "5.  %s  (%s)", members[i].name, members[i].nim);
+            widest = std::max(widest, sizeOf(line, 1.0f).x);
+        }
+        const float avail = W - rightX - 40.0f;
+        if (widest * devScale > avail) {
+            devScale = avail / widest;
+        }
+    }
+    ImGui::SetWindowFontScale(devScale);
+    const float lineH = ImGui::GetTextLineHeight() + 10.0f * u;
+    ImGui::SetWindowFontScale(1.0f);
+    const float listH = lineH * 6.0f;
+    float y = H * 0.40f - listH * 0.5f;
+
+    if (headingFont_ != nullptr) ImGui::PushFont(headingFont_);
+    textAt("Developed By", rightX, y, red, devScale);
+    if (headingFont_ != nullptr) ImGui::PopFont();
+    y += lineH + 4.0f;
+
+    for (int i = 0; i < 5; ++i) {
+        char num[8];
+        std::snprintf(num, sizeof(num), "%d.", i + 1);
+        char nim[16];
+        std::snprintf(nim, sizeof(nim), "(%s)", members[i].nim);
+        textAt(num, rightX + 6.0f, y, red, devScale);
+        const float nameX = rightX + 6.0f + sizeOf("5.", devScale).x + 12.0f;
+        textAt(members[i].name, nameX, y, white, devScale);
+        const float nimX = nameX + sizeOf(members[i].name, devScale).x + 10.0f;
+        textAt(nim, nimX, y, ImVec4(0.80f, 0.80f, 0.82f, 1.0f), devScale);
+        y += lineH;
+    }
+
+    // ---- Bawah: tombol masuk + keterangan ----
+    const float btnW = 300.0f * u;
+    const float btnH = 58.0f * u;
+    const float btnY = H * 0.76f;
+    ImGui::SetCursorScreenPos(ImVec2((W - btnW) * 0.5f, btnY));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.86f, 0.10f, 0.18f, 1.00f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1.00f, 0.22f, 0.30f, 1.00f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.65f, 0.06f, 0.12f, 1.00f));
+    ImGui::PushStyleColor(ImGuiCol_Text, white);
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1.0f, 1.0f, 1.0f, 0.85f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.5f);
+    if (headingFont_ != nullptr) ImGui::PushFont(headingFont_);
+    ImGui::SetWindowFontScale(1.25f * u);
+    if (ImGui::Button("Masuk ke Kamus", ImVec2(btnW, btnH))) {
+        enter = true;
+    }
+    ImGui::SetWindowFontScale(1.0f);
+    if (headingFont_ != nullptr) ImGui::PopFont();
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor(5);
+
+    const char* hint = "Tekan ENTER atau SPASI untuk masuk   |   ESC untuk keluar";
+    const float pulse = 0.65f + 0.35f * (0.5f + 0.5f * std::sin(time * 3.0f));
+    const float hintScale = 1.2f * u;
+    const ImVec2 hs = sizeOf(hint, hintScale);
+    textAt(hint, (W - hs.x) * 0.5f, btnY + btnH + 16.0f * u, ImVec4(1.0f, 1.0f, 1.0f, pulse), hintScale);
+
+    // Tombol ganti background (pojok kanan atas halaman depan)
+    const float bgBtnW = 150.0f * u;
+    const float bgBtnH = 38.0f * u;
+    ImGui::SetCursorScreenPos(ImVec2(W - bgBtnW - 24.0f, 24.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10.0f, 6.0f));
+    ImGui::SetWindowFontScale(1.1f * u);
+    if (drawSecondaryButton("Background", ImVec2(bgBtnW, bgBtnH))) {
+        refreshBackgroundOptions();
+        openBgPopup_ = true;
+    }
+    ImGui::SetWindowFontScale(1.0f);
+    ImGui::PopStyleVar();
+    drawBackgroundPopup();
+
+    ImGui::End();
+
+    // Jangan masuk ke kamus saat dialog background masih terbuka.
+    if (ImGui::IsPopupOpen("Custom Background")) {
+        enter = false;
+    }
+    if (enter) {
+        showSplash_ = false;
+    }
+}
+
 void AppUI::drawHeader() {
     const ImVec2 startPos = ImGui::GetCursorScreenPos();
     const float availWidth = ImGui::GetContentRegionAvail().x;
@@ -435,8 +636,8 @@ void AppUI::drawHeader() {
     const bool rbtOk = (validationMessage_.find("ERROR") == std::string::npos);
     const char* badgeText = rbtOk ? "RBT Valid" : "RBT Error";
     const float badgeWidth = ImGui::CalcTextSize(badgeText).x + 24.0f;
-    const float bgBtnWidth = 124.0f;
-    const float rightControlsWidth = badgeWidth + bgBtnWidth + 38.0f;
+    const float homeBtnWidth = 120.0f;
+    const float rightControlsWidth = badgeWidth + homeBtnWidth + 40.0f;
     const float leftMaxX = bannerMax.x - rightControlsWidth;
 
     const float titleY = startPos.y + (titleFont_ != nullptr ? 17.0f : 20.0f);
@@ -465,18 +666,18 @@ void AppUI::drawHeader() {
     }
 
     ImGui::SetCursorScreenPos(
-        ImVec2(bannerMax.x - bgBtnWidth - badgeWidth - 28.0f, startPos.y + 18.0f));
+        ImVec2(bannerMax.x - homeBtnWidth - badgeWidth - 28.0f, startPos.y + 18.0f));
     drawBadge(badgeText,
               rbtOk ? ImVec4(0.08f, 0.24f, 0.15f, 0.85f) : ImVec4(0.32f, 0.08f, 0.10f, 0.90f),
               rbtOk ? ImVec4(0.28f, 0.80f, 0.48f, 0.50f) : kCrimson,
               rbtOk ? kEmeraldOk : kCrimsonBright, 10.0f);
 
+    // Tombol kembali ke halaman depan
     ImGui::SetCursorScreenPos(
-        ImVec2(bannerMax.x - bgBtnWidth - 16.0f, startPos.y + 15.0f));
+        ImVec2(bannerMax.x - homeBtnWidth - 16.0f, startPos.y + 15.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10.0f, 6.0f));
-    if (drawSecondaryButton("Background", ImVec2(bgBtnWidth, 32.0f))) {
-        refreshBackgroundOptions();
-        openBgPopup_ = true;
+    if (drawSecondaryButton("<  Kembali", ImVec2(homeBtnWidth, 32.0f))) {
+        showSplash_ = true;
     }
     ImGui::PopStyleVar();
 
@@ -552,18 +753,23 @@ void AppUI::drawSearchPanel() {
     }
     ImGui::Spacing();
 
-    const float toggleWidth = (ImGui::GetContentRegionAvail().x - 8.0f) * 0.5f;
+    // Arah terjemahan dideteksi otomatis dari kata yang diketik (indikator saja, bukan tombol).
+    if (query_[0] != '\0') {
+        detectDirection();
+    }
     const bool isIdToEn = (direction_ == Direction::IndonesianToEnglish);
-
-    if (drawSegmentedButton("ID -> EN", isIdToEn, toggleWidth, 34.0f)) {
-        direction_ = Direction::IndonesianToEnglish;
-        refreshSuggestions();
-    }
+    const bool hasQuery = (query_[0] != '\0');
+    ImGui::TextColored(kMutedGray, "Bahasa terdeteksi:");
+    ImGui::SameLine(0.0f, 10.0f);
+    drawBadge("ID -> EN",
+              (hasQuery && isIdToEn) ? ImVec4(0.76f, 0.14f, 0.21f, 0.90f) : ImVec4(0.09f, 0.05f, 0.07f, 0.60f),
+              (hasQuery && isIdToEn) ? ImVec4(0.95f, 0.28f, 0.35f, 0.80f) : ImVec4(0.65f, 0.22f, 0.28f, 0.20f),
+              (hasQuery && isIdToEn) ? kPureWhite : kMutedGray, 8.0f);
     ImGui::SameLine(0.0f, 8.0f);
-    if (drawSegmentedButton("EN -> ID", !isIdToEn, toggleWidth, 34.0f)) {
-        direction_ = Direction::EnglishToIndonesian;
-        refreshSuggestions();
-    }
+    drawBadge("EN -> ID",
+              (hasQuery && !isIdToEn) ? ImVec4(0.76f, 0.14f, 0.21f, 0.90f) : ImVec4(0.09f, 0.05f, 0.07f, 0.60f),
+              (hasQuery && !isIdToEn) ? ImVec4(0.95f, 0.28f, 0.35f, 0.80f) : ImVec4(0.65f, 0.22f, 0.28f, 0.20f),
+              (hasQuery && !isIdToEn) ? kPureWhite : kMutedGray, 8.0f);
 
     ImGui::Spacing();
     ImGui::SetNextItemWidth(-1.0f);
@@ -779,7 +985,7 @@ void AppUI::drawResultPanel() {
             ImGui::Spacing();
             ImGui::TextColored(
                 kMutedGray,
-                "Coba ubah arah terjemahan (ID -> EN / EN -> ID) atau periksa ejaan.");
+                "Periksa ejaan atau coba kata lain.");
         }
         ImGui::EndChild();
         ImGui::PopStyleVar();

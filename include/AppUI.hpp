@@ -76,6 +76,7 @@ private:
     bool openBgPopup_;
     ImFont* titleFont_;
     ImFont* headingFont_;
+    bool showSplash_;
     SearchGimmickManager gimmickManager_;
     DebugInvadersGame invadersGame_;
 
@@ -87,10 +88,12 @@ private:
     void performSearch();
     void setQuery(const std::string& value);
     void refreshSuggestions();
+    void detectDirection();
 
+    void drawSplash();
     void drawHeader();
     void drawSearchPanel();
     void drawResultPanel();
     void drawStatusPanel();
     void drawVisualizer();
-};
+};

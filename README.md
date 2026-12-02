@@ -6,20 +6,27 @@ Aplikasi desktop **Kamus Dwibahasa Indonesia ⇄ Inggris** bertema **The Program
 
 ## Fitur Utama
 
-1. **Kamus Dwibahasa Berbasis Red-Black Tree (`O(log n)`)**
-   - Mendukung pencarian dua arah: **Indonesia → Inggris (`ID -> EN`)** dan **Inggris → Indonesia (`EN -> ID`)**.
-   - Menggunakan dua pohon Red-Black Tree terpisah (`RedBlackTree` di `include/RedBlackTree.hpp` & `src/RedBlackTree.cpp`) dengan operasi insert, rotasi kiri/kanan, recoloring, dan validasi 5 properti RBT.
-   - Dilengkapi **Autocomplete** saran istilah, **History** pencarian (tanpa duplikat, terbaru di atas), dan contoh istilah cepat pada halaman awal.
+1. **Halaman Depan (Splash Screen)**
+   - Halaman pembuka sebelum masuk ke menu kamus, berisi judul **The Programmer's Nightmare** dan daftar **Developed By** (5 anggota kelompok beserta NIM) dengan palet **merah, hitam, dan putih**.
+   - Masuk ke kamus dengan tombol **Masuk ke Kamus**, atau menekan **`ENTER`** / **`SPASI`**. `Esc` untuk keluar aplikasi.
+   - Tombol **Background** (pojok kanan atas) untuk mengganti latar; background pada halaman depan sengaja diredupkan (atur lewat konstanta `kSplashDim` di `AppUI::drawSplash()`).
+   - Ukuran teks menyesuaikan ukuran jendela. Dari menu kamus, tombol **`<  Kembali`** di header membawa pengguna kembali ke halaman depan.
 
-2. **Visualizer Red-Black Tree Interaktif**
+2. **Kamus Dwibahasa Berbasis Red-Black Tree (`O(log n)`)**
+   - Mendukung pencarian dua arah: **Indonesia → Inggris (`ID -> EN`)** dan **Inggris → Indonesia (`EN -> ID`)**.
+   - **Deteksi bahasa otomatis**: penanda `ID -> EN` / `EN -> ID` di panel pencarian hanya sebagai indikator (bukan tombol). Arah ditentukan dari kata yang diketik (kecocokan persis, lalu awalan kata); jika ambigu, arah sebelumnya dipertahankan.
+   - Menggunakan dua pohon Red-Black Tree terpisah (`RedBlackTree` di `include/RedBlackTree.hpp` & `src/RedBlackTree.cpp`) dengan operasi insert, rotasi kiri/kanan, recoloring, dan validasi 5 properti RBT.
+   - Dilengkapi **Autocomplete** saran istilah, **History** pencarian (tanpa duplikat, terbaru di atas), dan contoh istilah cepat pada panel hasil sebelum pencarian pertama.
+
+3. **Visualizer Red-Black Tree Interaktif**
    - Menampilkan struktur node **RED** (crimson) dan **BLACK** (obsidian) beserta garis penghubung parent–child secara langsung di panel hasil.
    - Node yang cocok dengan hasil pencarian ditandai dengan *highlight* bingkai emas, lengkap dengan *horizontal scrollbar*.
 
-3. **Tampilan Red-Black & Custom Background**
+4. **Tampilan Red-Black & Custom Background**
    - Tema antarmuka **Obsidian Black & Crimson Red** (`ThemeHelper::applyRedBlackTheme()`) dengan tipografi TTF yang jelas dan tata letak lega.
-   - **Custom Background**: Mendukung gambar bawaan (`assets/bg.jpg`), mode polos (`Solid Obsidian`), serta pemuatan gambar kustom (`.png`, `.jpg`, `.jpeg`, `.bmp`) dari folder khusus `assets/backgrounds/` melalui tombol **Background** di header, lengkap dengan pengatur tingkat kegelapan overlay.
+   - **Custom Background**: Mendukung gambar bawaan (`assets/bg.jpg`), mode polos (`Solid Obsidian`), serta pemuatan gambar kustom (`.png`, `.jpg`, `.jpeg`, `.bmp`) dari folder khusus `assets/backgrounds/` melalui tombol **Background** di **halaman depan**, lengkap dengan pengatur tingkat kegelapan overlay.
 
-4. **Gimmick Interaktif & Mini-Game Rahasia ("Program dalam Program")**
+5. **Gimmick Interaktif & Mini-Game Rahasia ("Program dalam Program")**
    - **Gimmick Layar Penuh** (`include/SearchGimmick.hpp`):
      - `bug` — *Bug Swarm*: serangga merayap di layar dan bisa diklik untuk dipencet.
      - `cookie` — *Cookie Overload*: hujan kukis aneka rasa yang bisa diklik 5 kali hingga habis.
@@ -43,10 +50,11 @@ Strukdat-kel-1/
 ├── data/
 │   └── dictionary.csv          # Dataset istilah kamus (id|indonesia|english|kategori|deskripsi|egg)
 ├── include/
-│   ├── AppUI.hpp               # Antarmuka utama Dear ImGui + background picker
+│   ├── AppUI.hpp               # Antarmuka utama Dear ImGui + halaman depan + background picker
 │   ├── DebugInvaders.hpp       # Mini-game rahasia Debug Invaders
 │   ├── Dictionary.hpp          # Mesin kamus dua arah berbasis dua Red-Black Tree
 │   ├── DictionaryData.hpp      # Loader & parser data/dictionary.csv
+│   ├── HashMap.hpp             # Skeleton template Hash Map (tidak dipakai di aplikasi ini)
 │   ├── RedBlackTree.hpp        # Implementasi struktur data Red-Black Tree
 │   ├── SearchGimmick.hpp       # Manajer gimmick layar penuh (bug, cookie, firewall, dll.)
 │   ├── ThemeHelper.hpp         # Preset tema warna (applyRedBlackTheme, dll.)
@@ -60,7 +68,7 @@ Strukdat-kel-1/
 │   └── EggDrawUtil.hpp
 ├── src/
 │   ├── main.cpp                # Entry point SDL2 + Dear ImGui + setup font
-│   ├── AppUI.cpp
+│   ├── AppUI.cpp               # Halaman depan, deteksi bahasa, panel pencarian & hasil
 │   ├── Dictionary.cpp
 │   ├── DictionaryData.cpp
 │   ├── RedBlackTree.cpp
