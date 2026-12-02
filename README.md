@@ -7,7 +7,12 @@ Aplikasi desktop **Kamus Dwibahasa Indonesia ⇄ Inggris** bertema **The Program
 ## Fitur Utama
 
 1. **Halaman Depan (Splash Screen)**
-   - Halaman pembuka sebelum masuk ke menu kamus, berisi judul **The Programmer's Nightmare** dan daftar **Developed By** (5 anggota kelompok beserta NIM) dengan palet **merah, hitam, dan putih**.
+   - Halaman pembuka sebelum masuk ke menu kamus, berisi judul **The Programmer's Nightmare** dan daftar 5 anggota kelompok dengan palet **merah, hitam, dan putih**:
+     1. Ghithrif Asyraf (`11251008`)
+     2. Abdul Mutalif (`11251038`)
+     3. Kenzo Faeyza Xavier (`11251058`)
+     4. Dzaky Icksan Kastara (`11251070`)
+     5. Edwin Kurniawan Eka Julianda (`11251082`)
    - Masuk ke kamus dengan tombol **Masuk ke Kamus**, atau menekan **`ENTER`** / **`SPASI`**. `Esc` untuk keluar aplikasi.
    - Tombol **Background** (pojok kanan atas) untuk mengganti latar; background pada halaman depan sengaja diredupkan (atur lewat konstanta `kSplashDim` di `AppUI::drawSplash()`).
    - Ukuran teks menyesuaikan ukuran jendela. Dari menu kamus, tombol **`<  Kembali`** di header membawa pengguna kembali ke halaman depan.
