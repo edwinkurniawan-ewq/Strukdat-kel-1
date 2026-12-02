@@ -20,14 +20,13 @@ struct LookupResult {
     std::string translation;
     std::string description;
     std::string category;
-    EasterEgg* gimmick = nullptr;  // non-owning, dimiliki Dictionary
+    EasterEgg* gimmick = nullptr;  // dicadangkan (antarmuka EasterEgg); saat ini selalu nullptr
     std::string message;
 };
 
 /**
  * Sistem kamus dwibahasa.
  * Dua Red-Black Tree dipakai: satu untuk ID->EN dan satu untuk EN->ID.
- * Kedua tree memakai instance EasterEgg yang sama (polymorphism lewat base pointer).
  */
 class Dictionary {
 public:
@@ -37,7 +36,7 @@ public:
     Dictionary(const Dictionary&) = delete;
     Dictionary& operator=(const Dictionary&) = delete;
 
-    // Memuat data dari CSV, membuat Easter Egg, lalu mengisi kedua tree.
+    // Memuat data dari CSV lalu mengisi kedua tree.
     bool load(const std::string& path, std::string& message);
 
     std::size_t size() const;
@@ -55,17 +54,6 @@ public:
     bool validate(std::string& reason) const;
 
 private:
-    struct EggBinding {
-        std::string kind;
-        EasterEgg* egg = nullptr;  // nullptr untuk "NONE"
-    };
-
-    // Dideklarasikan lebih dulu agar kedua tree dihancurkan lebih dulu.
-    // Pointer gimmick di dalam node tidak boleh dipakai setelah egg dihapus.
-    std::vector<EggBinding> eggs_;
     RedBlackTree indonesianToEnglish_;
     RedBlackTree englishToIndonesian_;
-
-    EasterEgg* eggForKind(const std::string& kind);
-    void clearEggs();
 };

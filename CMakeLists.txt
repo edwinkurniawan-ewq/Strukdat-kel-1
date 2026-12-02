@@ -20,11 +20,6 @@ set(CORE_SOURCES
     src/RedBlackTree.cpp
     src/DictionaryData.cpp
     src/Dictionary.cpp
-    src/BSODEasterEgg.cpp
-    src/MatrixEasterEgg.cpp
-    src/MemeEasterEgg.cpp
-    src/GlitchEasterEgg.cpp
-    src/TerminalEasterEgg.cpp
     src/AppUI.cpp
 )
 

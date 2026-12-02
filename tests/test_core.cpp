@@ -3,13 +3,8 @@
 #include <string>
 #include <vector>
 
-#include "BSODEasterEgg.hpp"
 #include "Dictionary.hpp"
-#include "GlitchEasterEgg.hpp"
-#include "MatrixEasterEgg.hpp"
-#include "MemeEasterEgg.hpp"
 #include "RedBlackTree.hpp"
-#include "TerminalEasterEgg.hpp"
 #include "TextUtil.hpp"
 
 namespace {
@@ -183,7 +178,6 @@ void testDictionary(const std::string& dataPath) {
                                            Direction::EnglishToIndonesian);
     check(idToEn.found, "EN->ID finds segmentation fault with odd spacing");
     check(idToEn.translation == "kesalahan segmen", "EN->ID translation");
-    check(idToEn.gimmick != nullptr, "EN->ID gimmick attached");
 
     LookupResult enToId = dictionary.lookup("KESALAHAN SEGMEN",
                                            Direction::IndonesianToEnglish);
@@ -220,8 +214,8 @@ public:
     int calls = 0;
 };
 
-void testPolymorphism(const std::string& dataPath) {
-    std::cout << "[TEST] Easter Egg polymorphism" << std::endl;
+void testPolymorphism() {
+    std::cout << "[TEST] EasterEgg interface polymorphism" << std::endl;
 
     CountingEgg counter;
     RedBlackTree tree;
@@ -236,31 +230,6 @@ void testPolymorphism(const std::string& dataPath) {
     basePointer->renderUI(nullptr);
     basePointer->renderUI(nullptr);
     check(counter.calls == 2, "virtual renderUI called through base pointer");
-
-    Dictionary dictionary;
-    std::string message;
-    check(dictionary.load(dataPath, message), "dictionary loaded for egg test");
-
-    check(dynamic_cast<BSODEasterEgg*>(
-              dictionary.lookup("segmentation fault",
-                                Direction::EnglishToIndonesian).gimmick) != nullptr,
-          "BSOD egg wired to segmentation fault");
-    check(dynamic_cast<MatrixEasterEgg*>(
-              dictionary.lookup("recursion",
-                                Direction::EnglishToIndonesian).gimmick) != nullptr,
-          "Matrix egg wired to recursion");
-    check(dynamic_cast<MemeEasterEgg*>(
-              dictionary.lookup("merge conflict",
-                                Direction::EnglishToIndonesian).gimmick) != nullptr,
-          "Meme egg wired to merge conflict");
-    check(dynamic_cast<GlitchEasterEgg*>(
-              dictionary.lookup("infinite loop",
-                                Direction::EnglishToIndonesian).gimmick) != nullptr,
-          "Glitch egg wired to infinite loop");
-    check(dynamic_cast<TerminalEasterEgg*>(
-              dictionary.lookup("memory leak",
-                                Direction::EnglishToIndonesian).gimmick) != nullptr,
-          "Terminal egg wired to memory leak");
 }
 
 }  // namespace
@@ -274,7 +243,7 @@ int main(int argc, char* argv[]) {
     testSequentialAndReverseInsert();
     testRotationsAndRecoloring();
     testDictionary(dataPath);
-    testPolymorphism(dataPath);
+    testPolymorphism();
 
     if (failures == 0) {
         std::cout << "ALL CORE TESTS PASSED" << std::endl;

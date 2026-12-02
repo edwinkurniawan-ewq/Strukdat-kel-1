@@ -41,7 +41,7 @@ Aplikasi desktop **Kamus Dwibahasa Indonesia ⇄ Inggris** bertema **The Program
    - **Mini-Game Rahasia: Debug Invaders** (`include/DebugInvaders.hpp`):
      - Dipicu dengan mengetik **`debug invaders`**, **`invaders`**, **`shooter`**, atau **`game`** di kolom pencarian.
      - Kontrol: `A` / `D` atau `Panah Kiri` / `Panah Kanan` untuk bergerak, `Space` / `W` / `Panah Atas` / `Klik Kiri` untuk menembak, `R` untuk restart, dan `Esc` untuk keluar.
-   - **Kelas `EasterEgg` Polimorfik** (`include/EasterEgg.hpp`): `BSODEasterEgg`, `MatrixEasterEgg`, `MemeEasterEgg`, `GlitchEasterEgg`, dan `TerminalEasterEgg`.
+   - **Antarmuka `EasterEgg`** (`include/EasterEgg.hpp`): kelas dasar abstrak dengan fungsi virtual `renderUI()` sebagai antarmuka polimorfik.
 
 ---
 
@@ -53,7 +53,7 @@ Strukdat-kel-1/
 │   ├── bg.jpg                  # Background default aplikasi
 │   └── backgrounds/            # Folder khusus custom background (.png/.jpg/.jpeg/.bmp)
 ├── data/
-│   └── dictionary.csv          # Dataset istilah kamus (id|indonesia|english|kategori|deskripsi|egg)
+│   └── dictionary.csv          # Dataset istilah kamus (id|indonesia|english|kategori|deskripsi)
 ├── include/
 │   ├── AppUI.hpp               # Antarmuka utama Dear ImGui + halaman depan + background picker
 │   ├── DebugInvaders.hpp       # Mini-game rahasia Debug Invaders
@@ -64,23 +64,17 @@ Strukdat-kel-1/
 │   ├── SearchGimmick.hpp       # Manajer gimmick layar penuh (bug, cookie, firewall, dll.)
 │   ├── ThemeHelper.hpp         # Preset tema warna (applyRedBlackTheme, dll.)
 │   ├── TextUtil.hpp            # Utilitas normalisasi & trim string
-│   ├── EasterEgg.hpp           # Base class polimorfik Easter Egg
-│   ├── BSODEasterEgg.hpp
-│   ├── MatrixEasterEgg.hpp
-│   ├── MemeEasterEgg.hpp
-│   ├── GlitchEasterEgg.hpp
-│   ├── TerminalEasterEgg.hpp
-│   └── EggDrawUtil.hpp
+│   ├── EasterEgg.hpp           # Antarmuka dasar polimorfik
+│   └── EggDrawUtil.hpp         # Helper menggambar teks pada visualizer
 ├── src/
 │   ├── main.cpp                # Entry point SDL2 + Dear ImGui + setup font
 │   ├── AppUI.cpp               # Halaman depan, deteksi bahasa, panel pencarian & hasil
 │   ├── Dictionary.cpp
 │   ├── DictionaryData.cpp
 │   ├── RedBlackTree.cpp
-│   ├── TextUtil.cpp
-│   └── *EasterEgg.cpp
+│   └── TextUtil.cpp
 ├── tests/
-│   └── test_core.cpp           # Unit test RBT, TextUtil, Dictionary, dan Easter Egg
+│   └── test_core.cpp           # Unit test RBT, TextUtil, Dictionary, dan antarmuka EasterEgg
 ├── libs/
 │   ├── imgui/                  # Dear ImGui + backend SDL2 & SDLRenderer2
 │   └── stb_image.h             # Loader gambar untuk background
@@ -124,6 +118,6 @@ cmake --build build
 
 Setiap baris non-komentar menggunakan pemisah `|` dengan format:
 ```text
-id|indonesia|english|kategori|deskripsi|egg
+id|indonesia|english|kategori|deskripsi
 ```
-Nilai `egg` yang didukung: `BSOD`, `MATRIX`, `MEME`, `GLITCH`, `TERMINAL`, atau `NONE`.
+Baris yang diawali `#` dan baris kosong diabaikan.

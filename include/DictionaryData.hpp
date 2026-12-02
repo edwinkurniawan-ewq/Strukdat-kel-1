@@ -5,7 +5,7 @@
 
 /**
  * Data kamus dipisahkan dari struktur data dan dari UI.
- * Sumber utama: data/dictionary.csv (format 6 kolom dipisah '|').
+ * Sumber utama: data/dictionary.csv (format 5 kolom dipisah '|').
  */
 namespace DictionaryData {
 
@@ -15,7 +15,6 @@ struct Term {
     std::string english;
     std::string category;
     std::string description;
-    std::string eggKind;
 };
 
 // Mengembalikan false bila file tidak bisa dibaca atau tidak ada entri valid.

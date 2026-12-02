@@ -48,7 +48,7 @@ bool loadFromFile(const std::string& path,
         }
 
         const std::vector<std::string> fields = splitFields(trimmed, '|');
-        if (fields.size() < 6) {
+        if (fields.size() < 5) {
             ++skippedLines;
             continue;
         }
@@ -59,7 +59,6 @@ bool loadFromFile(const std::string& path,
         term.english = TextUtil::trim(fields[2]);
         term.category = TextUtil::trim(fields[3]);
         term.description = TextUtil::trim(fields[4]);
-        term.eggKind = TextUtil::trim(fields[5]);
 
         if (term.indonesian.empty() || term.english.empty()) {
             ++skippedLines;

@@ -1,54 +1,11 @@
 #include "Dictionary.hpp"
 
-#include "BSODEasterEgg.hpp"
 #include "DictionaryData.hpp"
-#include "GlitchEasterEgg.hpp"
-#include "MatrixEasterEgg.hpp"
-#include "MemeEasterEgg.hpp"
-#include "TerminalEasterEgg.hpp"
 #include "TextUtil.hpp"
 
 Dictionary::Dictionary() = default;
 
-Dictionary::~Dictionary() {
-    clearEggs();
-}
-
-void Dictionary::clearEggs() {
-    for (std::size_t i = 0; i < eggs_.size(); ++i) {
-        delete eggs_[i].egg;  // aman bila nullptr
-    }
-    eggs_.clear();
-}
-
-EasterEgg* Dictionary::eggForKind(const std::string& kind) {
-    // Satu instance per jenis gimmick, dipakai bersama oleh kedua tree.
-    for (std::size_t i = 0; i < eggs_.size(); ++i) {
-        if (eggs_[i].kind == kind) {
-            return eggs_[i].egg;
-        }
-    }
-
-    EasterEgg* created = nullptr;
-    if (kind == "BSOD") {
-        created = new BSODEasterEgg();
-    } else if (kind == "MATRIX") {
-        created = new MatrixEasterEgg();
-    } else if (kind == "MEME") {
-        created = new MemeEasterEgg();
-    } else if (kind == "GLITCH") {
-        created = new GlitchEasterEgg();
-    } else if (kind == "TERMINAL") {
-        created = new TerminalEasterEgg();
-    }
-    // "NONE" dan jenis unknown sengaja tetap nullptr.
-
-    EggBinding binding;
-    binding.kind = kind;
-    binding.egg = created;
-    eggs_.push_back(binding);
-    return created;
-}
+Dictionary::~Dictionary() = default;
 
 bool Dictionary::load(const std::string& path, std::string& message) {
     std::vector<DictionaryData::Term> terms;
@@ -58,28 +15,23 @@ bool Dictionary::load(const std::string& path, std::string& message) {
         return false;
     }
 
-    clearEggs();
     indonesianToEnglish_.clear();
     englishToIndonesian_.clear();
 
     std::size_t inserted = 0;
     for (std::size_t i = 0; i < terms.size(); ++i) {
         const DictionaryData::Term& term = terms[i];
-        EasterEgg* egg = eggForKind(term.eggKind);
-
         TreeRecord idToEn;
         idToEn.key = term.indonesian;
         idToEn.translation = term.english;
         idToEn.description = term.description;
         idToEn.category = term.category;
-        idToEn.gimmick = egg;
 
         TreeRecord enToId;
         enToId.key = term.english;
         enToId.translation = term.indonesian;
         enToId.description = term.description;
         enToId.category = term.category;
-        enToId.gimmick = egg;
 
         const bool insertedIdToEn = indonesianToEnglish_.insert(idToEn);
         const bool insertedEnToId = englishToIndonesian_.insert(enToId);
